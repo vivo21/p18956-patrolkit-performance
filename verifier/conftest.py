@@ -1,5 +1,6 @@
 import pytest
 from django.core.management import call_command
+from django.test import Client
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -16,7 +17,8 @@ def seeded_db(django_db_setup, django_db_blocker):
 
 
 @pytest.fixture
-def staff_client(client, django_user_model, db):
+def staff_client(django_user_model, db):
+    client = Client()
     user = django_user_model.objects.create_user(
         username="verifier-staff", password="verifier-only", is_staff=True
     )
@@ -25,7 +27,8 @@ def staff_client(client, django_user_model, db):
 
 
 @pytest.fixture
-def regular_client(client, django_user_model, db):
+def regular_client(django_user_model, db):
+    client = Client()
     user = django_user_model.objects.create_user(
         username="verifier-regular", password="verifier-only", is_staff=False
     )

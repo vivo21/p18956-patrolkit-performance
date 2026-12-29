@@ -422,15 +422,42 @@ def cursor_row_at_offset(offset=50000):
         return cursor.fetchone()
 
 
-def expected_after_cursor(created_at, pk, page_size=20):
+def expected_after_cursor(
+    created_at,
+    pk,
+    page_size=20,
+    site_id=None,
+    status=None,
+    assignee_id=None,
+    date_from=None,
+    date_to=None,
+):
     from django.db import connection
 
+    clauses = ["is_deleted = false", "(created_at, id) < (%s, %s)"]
+    params = [created_at, pk]
+    if site_id is not None:
+        clauses.append("site_id = %s")
+        params.append(site_id)
+    if assignee_id is not None:
+        clauses.append("assignee_id = %s")
+        params.append(assignee_id)
+    if status is not None:
+        clauses.append("status = %s")
+        params.append(status)
+    if date_from is not None:
+        clauses.append("created_at >= %s")
+        params.append(_day_bounds(date_from, date_from)[0])
+    if date_to is not None:
+        clauses.append("created_at < %s")
+        params.append(_day_bounds(date_to, date_to)[1])
+    params.append(page_size)
     with connection.cursor() as cursor:
         cursor.execute(
             "SELECT id FROM patrol_workorder "
-            "WHERE is_deleted = false AND (created_at, id) < (%s, %s) "
+            "WHERE " + " AND ".join(clauses) + " "
             "ORDER BY created_at DESC, id DESC LIMIT %s",
-            [created_at, pk, page_size],
+            params,
         )
         return [row[0] for row in cursor.fetchall()]
 
