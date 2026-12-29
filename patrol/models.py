@@ -89,3 +89,24 @@ class Photo(models.Model):
 
     def __str__(self):
         return self.path
+
+
+class DailySiteSummary(models.Model):
+    day = models.DateField()
+    site = models.ForeignKey(
+        Site, on_delete=models.CASCADE, related_name="daily_summaries"
+    )
+    orders = models.IntegerField(default=0)
+    completed = models.IntegerField(default=0)
+    pending = models.IntegerField(default=0)
+    photos = models.IntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["day", "site_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["day", "site"], name="uniq_daily_site_summary"
+            )
+        ]
+        indexes = [models.Index(fields=["day"], name="patrol_daily_day_idx")]
