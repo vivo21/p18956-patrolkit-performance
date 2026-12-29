@@ -3,6 +3,7 @@ from datetime import date
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 
+from . import cache
 from .export import build_csv
 from .filters import parse_filters
 from .pagination import paginate
@@ -14,10 +15,16 @@ def home(request):
 
 
 def _list_context(request):
+    key = "list:" + request.get_full_path()
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
     filters, queryset = parse_filters(request)
     page, meta = paginate(queryset, filters.page, filters.page_size)
     rows = [serialize_workorder(order) for order in page]
-    return filters, rows, meta
+    result = (filters, rows, meta)
+    cache.set(key, result)
+    return result
 
 
 def workorder_list_page(request):
@@ -50,9 +57,19 @@ def _dashboard_bounds(request):
     return start, end, int(site) if site else None
 
 
+def _dashboard_metrics(start, end, site_id):
+    key = f"dashboard:{start.isoformat()}:{end.isoformat()}:{site_id}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    metrics = dashboard_metrics(start, end, site_id)
+    cache.set(key, metrics)
+    return metrics
+
+
 def dashboard_page(request):
     start, end, site_id = _dashboard_bounds(request)
-    metrics = dashboard_metrics(start, end, site_id)
+    metrics = _dashboard_metrics(start, end, site_id)
     return render(
         request,
         "patrol/dashboard.html",
@@ -62,7 +79,7 @@ def dashboard_page(request):
 
 def dashboard_api(request):
     start, end, site_id = _dashboard_bounds(request)
-    metrics = dashboard_metrics(start, end, site_id)
+    metrics = _dashboard_metrics(start, end, site_id)
     return JsonResponse(
         {
             "start": start.isoformat(),
