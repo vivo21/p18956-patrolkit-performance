@@ -113,6 +113,25 @@ class TestDashboardAndSummary:
         assert any(row["day"] == "2026-02-15" for row in data.get("rows", []))
 
     def test_cross_month_boundary(self, client):
+        site = Site.objects.get(pk=2)
+        device = Device.objects.filter(site=site).first()
+        for stamp in (
+            datetime(2025, 1, 31, 23, 59, 59, tzinfo=timezone.utc),
+            datetime(2025, 2, 1, 0, 0, 0, tzinfo=timezone.utc),
+        ):
+            WorkOrder.objects.create(
+                title="BOUNDARY-" + uuid.uuid4().hex[:8],
+                description="UTC midnight boundary fixture",
+                status=WorkOrder.STATUS_DONE,
+                priority=2,
+                created_at=stamp,
+                updated_at=stamp,
+                closed_at=stamp,
+                is_deleted=False,
+                site=site,
+                device=device,
+                assignee=None,
+            )
         _refresh("2025-01-31", "2025-02-01", site=2)
         response = client.get(
             "/api/dashboard/",
