@@ -41,6 +41,9 @@ class TestStreamingExport:
         )
         assert len(rows) == expected
         assert rows[0]["id"] and rows[0]["device_code"] and rows[0]["status"]
+        assert any(row["assignee"] == "" for row in rows), (
+            "null assignee must become an empty CSV cell"
+        )
 
     def test_export_memory_bounded(self, django_user_model):
         user = django_user_model.objects.create_user(

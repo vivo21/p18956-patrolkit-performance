@@ -59,6 +59,8 @@ class TestPermissionsAndValidation:
     def test_invalid_parameters_and_404(self, client):
         client.raise_request_exception = False
         cases = [
+            ({"page_size": "1"}, 200),
+            ({"page_size": "100"}, 200),
             ({"page_size": "0"}, 400),
             ({"page_size": "101"}, 400),
             ({"page_size": "abc"}, 400),

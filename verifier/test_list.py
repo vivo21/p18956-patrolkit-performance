@@ -25,10 +25,10 @@ class TestListContracts:
 
     def test_list_select_related_effective(self, client):
         with CaptureQueriesContext(connection) as captured:
-            response = client.get("/api/workorders/", {"site": 1, "page_size": 20})
+            response = client.get("/api/workorders/", {"site": 1, "page_size": 100})
         assert response.status_code == 200
         data = response.json()
-        assert len(data["results"]) == 20
+        assert len(data["results"]) == 100
         assert len(captured.captured_queries) <= 2, (
             f"API emitted {len(captured.captured_queries)} SQL statements"
         )
@@ -37,6 +37,9 @@ class TestListContracts:
         assert 'JOIN "PATROL_INSPECTOR"' in joined
         assert any(row["site"]["name"] for row in data["results"])
         assert any(row["device"]["code"] for row in data["results"])
+        assert any(row["assignee"] is None for row in data["results"]), (
+            "null assignee must be serialized and paginated like any other row"
+        )
 
     def test_list_photo_count_correct_and_aggregated(self, client):
         with CaptureQueriesContext(connection) as captured:
