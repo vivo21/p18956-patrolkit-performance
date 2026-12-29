@@ -89,3 +89,25 @@ class Photo(models.Model):
 
     def __str__(self):
         return self.path
+
+
+class DailySiteMV(models.Model):
+    """Read-only mirror of the patrol_daily_site_mv materialized view."""
+
+    day = models.DateField(primary_key=True)
+    site = models.ForeignKey(
+        Site,
+        on_delete=models.DO_NOTHING,
+        db_column="site_id",
+        related_name="daily_mv",
+        db_constraint=False,
+    )
+    orders = models.IntegerField()
+    completed = models.IntegerField()
+    pending = models.IntegerField()
+    photos = models.IntegerField()
+
+    class Meta:
+        managed = False
+        db_table = "patrol_daily_site_mv"
+        ordering = ["day", "site_id"]
