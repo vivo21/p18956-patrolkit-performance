@@ -96,7 +96,13 @@ class TestKeysetPagination:
         assert cursor
         last = first_data["results"][-1]
         expected_page_two = h.expected_after_cursor(
-            datetime.fromisoformat(last["created_at"]), last["id"], 20
+            datetime.fromisoformat(last["created_at"]),
+            last["id"],
+            20,
+            site_id=2,
+            status="pending",
+            date_from=date(2025, 2, 1),
+            date_to=date(2025, 2, 10),
         )
         page_two = client.get(
             "/api/workorders/", dict(base, cursor=cursor)
