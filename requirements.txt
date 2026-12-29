@@ -1,0 +1,4 @@
+Django==5.1.15
+psycopg[binary]==3.3.11
+pytest==8.4.2
+pytest-django==4.11.1

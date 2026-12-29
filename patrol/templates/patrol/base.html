@@ -1,0 +1,19 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}巡检工单{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'patrol/app.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a href="{% url 'workorder-list' %}">巡检工单</a>
+    <a href="{% url 'dashboard' %}">看板</a>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

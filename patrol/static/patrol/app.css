@@ -1,0 +1,10 @@
+:root { color-scheme: light; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+body { margin: 0; background: #f5f7fa; color: #1f2937; }
+.topbar { display: flex; gap: 1rem; padding: 0.8rem 1.2rem; background: #0f4c81; }
+.topbar a { color: #fff; text-decoration: none; }
+main { padding: 1.2rem; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { border-bottom: 1px solid #e5e7eb; padding: 0.4rem 0.5rem; text-align: left; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+.cards article { background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 0.8rem; }
+.pager { display: flex; gap: 1rem; margin-top: 0.8rem; }

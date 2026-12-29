@@ -1,0 +1,2 @@
+# Optional debugging aid; the verifier does not require it.
+django-debug-toolbar>=4.4,<5
