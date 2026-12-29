@@ -1,13 +1,36 @@
 {% extends "patrol/base.html" %}
+{% load patrol_tags %}
 {% block title %}巡检看板{% endblock %}
 {% block content %}
   <h1>巡检看板</h1>
   <p>{{ start }} 至 {{ end }}{% if site_id %} · 站点 {{ site_id }}{% endif %}</p>
-  <section class="cards">
-    <article><h2>工单总数</h2><strong>{{ metrics.orders }}</strong></article>
-    <article><h2>已完成</h2><strong>{{ metrics.completed }}</strong></article>
-    <article><h2>待处理</h2><strong>{{ metrics.pending }}</strong></article>
-    <article><h2>照片数</h2><strong>{{ metrics.photos }}</strong></article>
-  </section>
-  <p>完成率：{{ metrics.completion_rate }}</p>
+  {% include "patrol/_kpi_cards.html" %}
+  <p>完成率：{{ metrics.completion_rate|rate_percent }}</p>
+  {% if rows %}
+    <h2>按日按站点</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>日期</th>
+          <th>站点</th>
+          <th>工单</th>
+          <th>已完成</th>
+          <th>待处理</th>
+          <th>照片</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.day }}</td>
+            <td>{{ row.site_name }}</td>
+            <td>{{ row.orders }}</td>
+            <td>{{ row.completed }}</td>
+            <td>{{ row.pending }}</td>
+            <td>{{ row.photos }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
 {% endblock %}
