@@ -1,0 +1,784 @@
+diff --git a/patrol/export_stream.py b/patrol/export_stream.py
+new file mode 100644
+index 0000000..d70bd0d
+--- /dev/null
++++ b/patrol/export_stream.py
+@@ -0,0 +1,31 @@
++import csv
++import io
++
++from .export import CSV_HEADER, export_queryset
++
++
++def _row(order):
++    return [
++        order.id,
++        order.title,
++        order.status,
++        order.priority,
++        order.site.name,
++        order.device.code,
++        order.device.name,
++        order.assignee.name if order.assignee_id else "",
++        order.photo_count,
++        order.created_at.isoformat(),
++    ]
++
++
++def stream_export(queryset):
++    header_buffer = io.StringIO()
++    writer = csv.writer(header_buffer, lineterminator="\n")
++    writer.writerow(CSV_HEADER)
++    yield header_buffer.getvalue().encode("utf-8")
++    for order in export_queryset(queryset).iterator(chunk_size=2000):
++        buffer = io.StringIO()
++        writer = csv.writer(buffer, lineterminator="\n")
++        writer.writerow(_row(order))
++        yield buffer.getvalue().encode("utf-8")
+diff --git a/patrol/filters.py b/patrol/filters.py
+index eff0fee..a1a08be 100644
+--- a/patrol/filters.py
++++ b/patrol/filters.py
+@@ -6,6 +6,10 @@ from django.db.models import Q
+ from .models import WorkOrder
+ 
+ 
++class FilterError(ValueError):
++    pass
++
++
+ @dataclass
+ class Filters:
+     site_id: int | None
+@@ -14,7 +18,7 @@ class Filters:
+     date_from: date | None
+     date_to: date | None
+     q: str
+-    page: int
++    cursor: str | None
+     page_size: int
+ 
+ 
+@@ -24,16 +28,41 @@ def day_start(value: date) -> datetime:
+ 
+ def parse_filters(request):
+     params = request.GET
+-    page_size = int(params.get("page_size", "20"))
+-    page = int(params.get("page", "1"))
+-    site_id = int(params["site"]) if params.get("site") else None
+-    assignee_id = int(params["assignee"]) if params.get("assignee") else None
++
++    def parse_int(name, default=None):
++        raw = params.get(name)
++        if raw in (None, ""):
++            return default
++        try:
++            return int(raw)
++        except (TypeError, ValueError) as exc:
++            raise FilterError(f"{name} must be an integer") from exc
++
++    def parse_date(name):
++        raw = params.get(name)
++        if not raw:
++            return None
++        try:
++            return date.fromisoformat(raw)
++        except (TypeError, ValueError) as exc:
++            raise FilterError(f"{name} must be a YYYY-MM-DD date") from exc
++
++    page_size = parse_int("page_size", 20)
++    if page_size is None or not 1 <= page_size <= 100:
++        raise FilterError("page_size must be between 1 and 100")
++    site_id = parse_int("site")
++    assignee_id = parse_int("assignee")
+     status = params.get("status") or None
+-    date_from = date.fromisoformat(params["date_from"]) if params.get("date_from") else None
+-    date_to = date.fromisoformat(params["date_to"]) if params.get("date_to") else None
++    if status is not None and status not in dict(WorkOrder.STATUS_CHOICES):
++        raise FilterError("unknown status")
++    date_from = parse_date("date_from")
++    date_to = parse_date("date_to")
++    if date_from and date_to and date_from > date_to:
++        raise FilterError("date_from must not be after date_to")
+     q = (params.get("q") or "").strip()
++    cursor = params.get("cursor") or None
+ 
+-    queryset = WorkOrder.objects.all()
++    queryset = WorkOrder.objects.filter(is_deleted=False)
+     if site_id is not None:
+         queryset = queryset.filter(site_id=site_id)
+     if assignee_id is not None:
+@@ -43,9 +72,7 @@ def parse_filters(request):
+     if date_from is not None:
+         queryset = queryset.filter(created_at__gte=day_start(date_from))
+     if date_to is not None:
+-        queryset = queryset.filter(
+-            created_at__lt=day_start(date_to + timedelta(days=1))
+-        )
++        queryset = queryset.filter(created_at__lt=day_start(date_to + timedelta(days=1)))
+     if q:
+         queryset = queryset.filter(
+             Q(title__icontains=q) | Q(device__code__icontains=q)
+@@ -57,7 +84,7 @@ def parse_filters(request):
+         date_from=date_from,
+         date_to=date_to,
+         q=q,
+-        page=page,
++        cursor=cursor,
+         page_size=page_size,
+     )
+     return filters, queryset
+diff --git a/patrol/management/commands/refresh_summary.py b/patrol/management/commands/refresh_summary.py
+new file mode 100644
+index 0000000..796851a
+--- /dev/null
++++ b/patrol/management/commands/refresh_summary.py
+@@ -0,0 +1,60 @@
++from datetime import date
++
++from django.core.management.base import BaseCommand, CommandError
++from django.db.models import Max, Min
++
++from patrol import summary
++from patrol.models import WorkOrder
++
++
++class Command(BaseCommand):
++    help = "Refresh the daily/site work-order materialized view."
++
++    def add_arguments(self, parser):
++        parser.add_argument("--start", default=None, help="YYYY-MM-DD (inclusive)")
++        parser.add_argument("--end", default=None, help="YYYY-MM-DD (inclusive)")
++        parser.add_argument("--site", type=int, default=None)
++        parser.add_argument(
++            "--backfill",
++            action="store_true",
++            help="Only insert day/site pairs that have no summary row.",
++        )
++
++    def handle(self, *args, **options):
++        start_raw = options["start"]
++        end_raw = options["end"]
++        start = None
++        end = None
++        try:
++            if start_raw:
++                start = date.fromisoformat(start_raw)
++            if end_raw:
++                end = date.fromisoformat(end_raw)
++        except ValueError as exc:
++            raise CommandError("start and end must be YYYY-MM-DD dates") from exc
++        if start is None or end is None:
++            bounds = WorkOrder.objects.aggregate(
++                min_created=Min("created_at"), max_created=Max("created_at")
++            )
++            if not bounds["min_created"] or not bounds["max_created"]:
++                raise CommandError("no work orders are available")
++            if start is None:
++                start = bounds["min_created"].date()
++            if end is None:
++                end = bounds["max_created"].date()
++        if start > end:
++            raise CommandError("start must not be after end")
++        written = summary.refresh_summary(
++            start,
++            end,
++            site_id=options["site"],
++            backfill=options["backfill"],
++        )
++        if options["verbosity"] >= 1:
++            self.stdout.write(
++                self.style.SUCCESS(
++                    f"daily/site materialized view refreshed; rows={written} "
++                    f"({start}..{end}, site={options['site']}, "
++                    f"backfill={options['backfill']})"
++                )
++            )
+diff --git a/patrol/migrations/0002_performance_indexes.py b/patrol/migrations/0002_performance_indexes.py
+new file mode 100644
+index 0000000..d98848c
+--- /dev/null
++++ b/patrol/migrations/0002_performance_indexes.py
+@@ -0,0 +1,30 @@
++from django.db import migrations
++
++
++FORWARD = """
++CREATE INDEX IF NOT EXISTS alt_wo_site_status_created_idx
++    ON patrol_workorder (site_id, status, created_at DESC, id DESC)
++    WHERE is_deleted = false;
++CREATE INDEX IF NOT EXISTS alt_wo_assignee_created_idx
++    ON patrol_workorder (assignee_id, created_at DESC, id DESC)
++    WHERE is_deleted = false;
++CREATE INDEX IF NOT EXISTS alt_wo_created_idx
++    ON patrol_workorder (created_at DESC, id DESC)
++    WHERE is_deleted = false;
++CREATE INDEX IF NOT EXISTS alt_wo_open_created_idx
++    ON patrol_workorder (created_at DESC, id DESC)
++    WHERE is_deleted = false
++      AND status IN ('pending', 'in_progress');
++"""
++
++REVERSE = """
++DROP INDEX IF EXISTS alt_wo_open_created_idx;
++DROP INDEX IF EXISTS alt_wo_created_idx;
++DROP INDEX IF EXISTS alt_wo_assignee_created_idx;
++DROP INDEX IF EXISTS alt_wo_site_status_created_idx;
++"""
++
++
++class Migration(migrations.Migration):
++    dependencies = [("patrol", "0001_initial")]
++    operations = [migrations.RunSQL(sql=FORWARD, reverse_sql=REVERSE)]
+diff --git a/patrol/migrations/0003_dailysitemv.py b/patrol/migrations/0003_dailysitemv.py
+new file mode 100644
+index 0000000..31cb0a9
+--- /dev/null
++++ b/patrol/migrations/0003_dailysitemv.py
+@@ -0,0 +1,56 @@
++import django.db.models.deletion
++from django.db import migrations, models
++
++
++FORWARD = """
++CREATE MATERIALIZED VIEW patrol_daily_site_mv AS
++SELECT (w.created_at AT TIME ZONE 'UTC')::date AS day, w.site_id,
++       COUNT(DISTINCT w.id) AS orders,
++       COUNT(DISTINCT w.id) FILTER (WHERE w.status = 'done') AS completed,
++       COUNT(DISTINCT w.id) FILTER
++           (WHERE w.status IN ('pending', 'in_progress')) AS pending,
++       COUNT(p.id) AS photos
++FROM patrol_workorder w
++LEFT JOIN patrol_photo p ON p.work_order_id = w.id
++WHERE w.is_deleted = false
++GROUP BY 1, w.site_id;
++CREATE UNIQUE INDEX patrol_daily_site_mv_day_site_idx
++    ON patrol_daily_site_mv (day, site_id);
++"""
++
++REVERSE = "DROP MATERIALIZED VIEW IF EXISTS patrol_daily_site_mv;"
++
++
++class Migration(migrations.Migration):
++    dependencies = [("patrol", "0002_performance_indexes")]
++    operations = [
++        migrations.CreateModel(
++            name="DailySiteMV",
++            fields=[
++                (
++                    "day",
++                    models.DateField(primary_key=True, serialize=False),
++                ),
++                (
++                    "site",
++                    models.ForeignKey(
++                        db_column="site_id",
++                        db_constraint=False,
++                        on_delete=django.db.models.deletion.DO_NOTHING,
++                        related_name="daily_mv",
++                        to="patrol.site",
++                    ),
++                ),
++                ("orders", models.IntegerField()),
++                ("completed", models.IntegerField()),
++                ("pending", models.IntegerField()),
++                ("photos", models.IntegerField()),
++            ],
++            options={
++                "db_table": "patrol_daily_site_mv",
++                "managed": False,
++                "ordering": ["day", "site_id"],
++            },
++        ),
++        migrations.RunSQL(sql=FORWARD, reverse_sql=REVERSE),
++    ]
+diff --git a/patrol/models.py b/patrol/models.py
+index 780b57d..3a2ca78 100644
+--- a/patrol/models.py
++++ b/patrol/models.py
+@@ -89,3 +89,25 @@ class Photo(models.Model):
+ 
+     def __str__(self):
+         return self.path
++
++
++class DailySiteMV(models.Model):
++    """Read-only mirror of the patrol_daily_site_mv materialized view."""
++
++    day = models.DateField(primary_key=True)
++    site = models.ForeignKey(
++        Site,
++        on_delete=models.DO_NOTHING,
++        db_column="site_id",
++        related_name="daily_mv",
++        db_constraint=False,
++    )
++    orders = models.IntegerField()
++    completed = models.IntegerField()
++    pending = models.IntegerField()
++    photos = models.IntegerField()
++
++    class Meta:
++        managed = False
++        db_table = "patrol_daily_site_mv"
++        ordering = ["day", "site_id"]
+diff --git a/patrol/pagination.py b/patrol/pagination.py
+index 0de6cfd..a68c742 100644
+--- a/patrol/pagination.py
++++ b/patrol/pagination.py
+@@ -1,13 +1,46 @@
+-def paginate(queryset, page, page_size):
+-    start = (page - 1) * page_size
+-    rows = list(queryset[start : start + page_size])
+-    total = queryset.count()
+-    has_next = start + page_size < total
+-    meta = {
+-        "count": total,
+-        "page": page,
+-        "page_size": page_size,
+-        "next_page": page + 1 if has_next else None,
+-        "previous_page": page - 1 if page > 1 else None,
+-    }
+-    return rows, meta
++import base64
++from datetime import datetime, timezone as dt_timezone
++
++from django.db.models import Q
++
++
++class CursorError(ValueError):
++    pass
++
++
++def encode_cursor(created_at, pk):
++    normalised = created_at.astimezone(dt_timezone.utc).isoformat()
++    raw = f"{normalised}|{int(pk)}".encode("utf-8")
++    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
++
++
++def decode_cursor(value):
++    try:
++        padded = value + "=" * (-len(value) % 4)
++        raw = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
++        created_at, pk = raw.rsplit("|", 1)
++        parsed = datetime.fromisoformat(created_at)
++        if parsed.tzinfo is None:
++            parsed = parsed.replace(tzinfo=dt_timezone.utc)
++        return parsed.astimezone(dt_timezone.utc), int(pk)
++    except Exception as exc:
++        raise CursorError("invalid cursor") from exc
++
++
++def paginate_cursor(queryset, cursor, page_size):
++    ordered = queryset.order_by("-created_at", "-id")
++    if cursor:
++        created_at, pk = decode_cursor(cursor)
++        ordered = ordered.filter(
++            Q(created_at__lt=created_at)
++            | Q(created_at=created_at, id__lt=pk)
++        )
++    rows = list(ordered[: page_size + 1])
++    has_next = len(rows) > page_size
++    rows = rows[:page_size]
++    next_cursor = (
++        encode_cursor(rows[-1].created_at, rows[-1].id)
++        if has_next and rows
++        else None
++    )
++    return rows, {"next_cursor": next_cursor}
+diff --git a/patrol/services.py b/patrol/services.py
+index e309531..5ada471 100644
+--- a/patrol/services.py
++++ b/patrol/services.py
+@@ -1,9 +1,29 @@
+ from datetime import datetime, time, timedelta, timezone as dt_timezone
+ 
++from django.db.models import Count, IntegerField, OuterRef, Subquery, Value
++from django.db.models.functions import Coalesce
++
+ from .models import Photo, WorkOrder
+ 
+ 
++def optimized_workorder_queryset(queryset):
++    photo_count = Subquery(
++        Photo.objects.filter(work_order=OuterRef("pk"))
++        .values("work_order")
++        .annotate(c=Count("*"))
++        .values("c"),
++        output_field=IntegerField(),
++    )
++    return (
++        queryset.select_related("site", "device", "assignee")
++        .annotate(photo_count=Coalesce(photo_count, Value(0)))
++    )
++
++
+ def serialize_workorder(order):
++    photo_count = getattr(order, "photo_count", None)
++    if photo_count is None:
++        photo_count = order.photos.count()
+     return {
+         "id": order.id,
+         "title": order.title,
+@@ -21,7 +41,7 @@ def serialize_workorder(order):
+             if order.assignee_id
+             else None
+         ),
+-        "photo_count": order.photos.count(),
++        "photo_count": photo_count,
+     }
+ 
+ 
+diff --git a/patrol/summary.py b/patrol/summary.py
+new file mode 100644
+index 0000000..fa3f6bb
+--- /dev/null
++++ b/patrol/summary.py
+@@ -0,0 +1,61 @@
++from django.db import connection
++
++from .models import DailySiteMV
++from .services import dashboard_metrics
++
++
++def refresh_summary(start, end, site_id=None, backfill=False):
++    """Refresh the daily/site materialized view.
++
++    The arguments mirror the summary-table implementation's command contract;
++    the materialized view refresh rebuilds every day and site atomically.
++    """
++    with connection.cursor() as cursor:
++        cursor.execute("REFRESH MATERIALIZED VIEW patrol_daily_site_mv")
++        cursor.execute("SELECT COUNT(*) FROM patrol_daily_site_mv")
++        return cursor.fetchone()[0]
++
++
++def dashboard_data(start, end, site_id=None):
++    queryset = DailySiteMV.objects.filter(day__gte=start, day__lte=end)
++    if site_id is not None:
++        queryset = queryset.filter(site_id=site_id)
++    rows = list(
++        queryset.order_by("day", "site_id").values(
++            "day",
++            "site_id",
++            "site__name",
++            "orders",
++            "completed",
++            "pending",
++            "photos",
++        )
++    )
++    if not rows:
++        return {"metrics": dashboard_metrics(start, end, site_id), "rows": []}
++    orders = sum(row["orders"] for row in rows)
++    completed = sum(row["completed"] for row in rows)
++    pending = sum(row["pending"] for row in rows)
++    photos = sum(row["photos"] for row in rows)
++    metrics = {
++        "orders": orders,
++        "completed": completed,
++        "pending": pending,
++        "photos": photos,
++        "completion_rate": round(completed / orders, 4) if orders else 0.0,
++    }
++    return {
++        "metrics": metrics,
++        "rows": [
++            {
++                "day": row["day"].isoformat(),
++                "site_id": row["site_id"],
++                "site_name": row["site__name"],
++                "orders": row["orders"],
++                "completed": row["completed"],
++                "pending": row["pending"],
++                "photos": row["photos"],
++            }
++            for row in rows
++        ],
++    }
+diff --git a/patrol/templates/patrol/_kpi_cards.html b/patrol/templates/patrol/_kpi_cards.html
+new file mode 100644
+index 0000000..de39ada
+--- /dev/null
++++ b/patrol/templates/patrol/_kpi_cards.html
+@@ -0,0 +1,6 @@
++<section class="cards">
++  <article><h2>工单总数</h2><strong>{{ metrics.orders }}</strong></article>
++  <article><h2>已完成</h2><strong>{{ metrics.completed }}</strong></article>
++  <article><h2>待处理</h2><strong>{{ metrics.pending }}</strong></article>
++  <article><h2>照片数</h2><strong>{{ metrics.photos }}</strong></article>
++</section>
+diff --git a/patrol/templates/patrol/dashboard.html b/patrol/templates/patrol/dashboard.html
+index cebc4c6..e17d411 100644
+--- a/patrol/templates/patrol/dashboard.html
++++ b/patrol/templates/patrol/dashboard.html
+@@ -1,13 +1,36 @@
+ {% extends "patrol/base.html" %}
++{% load patrol_tags %}
+ {% block title %}巡检看板{% endblock %}
+ {% block content %}
+   <h1>巡检看板</h1>
+   <p>{{ start }} 至 {{ end }}{% if site_id %} · 站点 {{ site_id }}{% endif %}</p>
+-  <section class="cards">
+-    <article><h2>工单总数</h2><strong>{{ metrics.orders }}</strong></article>
+-    <article><h2>已完成</h2><strong>{{ metrics.completed }}</strong></article>
+-    <article><h2>待处理</h2><strong>{{ metrics.pending }}</strong></article>
+-    <article><h2>照片数</h2><strong>{{ metrics.photos }}</strong></article>
+-  </section>
+-  <p>完成率：{{ metrics.completion_rate }}</p>
++  {% include "patrol/_kpi_cards.html" %}
++  <p>完成率：{{ metrics.completion_rate|rate_percent }}</p>
++  {% if rows %}
++    <h2>按日按站点</h2>
++    <table>
++      <thead>
++        <tr>
++          <th>日期</th>
++          <th>站点</th>
++          <th>工单</th>
++          <th>已完成</th>
++          <th>待处理</th>
++          <th>照片</th>
++        </tr>
++      </thead>
++      <tbody>
++        {% for row in rows %}
++          <tr>
++            <td>{{ row.day }}</td>
++            <td>{{ row.site_name }}</td>
++            <td>{{ row.orders }}</td>
++            <td>{{ row.completed }}</td>
++            <td>{{ row.pending }}</td>
++            <td>{{ row.photos }}</td>
++          </tr>
++        {% endfor %}
++      </tbody>
++    </table>
++  {% endif %}
+ {% endblock %}
+diff --git a/patrol/templates/patrol/workorder_list.html b/patrol/templates/patrol/workorder_list.html
+index fa303f5..a62fb55 100644
+--- a/patrol/templates/patrol/workorder_list.html
++++ b/patrol/templates/patrol/workorder_list.html
+@@ -36,8 +36,6 @@
+     </tbody>
+   </table>
+   <nav class="pager">
+-    {% if page.previous_page %}<a href="?page={{ page.previous_page }}">上一页</a>{% endif %}
+-    <span>第 {{ page.page }} 页</span>
+-    {% if page.next_page %}<a href="?page={{ page.next_page }}">下一页</a>{% endif %}
++    {% if page.next_cursor %}<a href="?cursor={{ page.next_cursor|urlencode }}">下一页</a>{% endif %}
+   </nav>
+ {% endblock %}
+diff --git a/patrol/templatetags/__init__.py b/patrol/templatetags/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/patrol/templatetags/patrol_tags.py b/patrol/templatetags/patrol_tags.py
+new file mode 100644
+index 0000000..11cdd9c
+--- /dev/null
++++ b/patrol/templatetags/patrol_tags.py
+@@ -0,0 +1,12 @@
++from django import template
++
++
++register = template.Library()
++
++
++@register.filter
++def rate_percent(value):
++    try:
++        return f"{float(value) * 100:.1f}%"
++    except (TypeError, ValueError):
++        return "-"
+diff --git a/patrol/views.py b/patrol/views.py
+index c91a52b..f8dbdcc 100644
+--- a/patrol/views.py
++++ b/patrol/views.py
+@@ -1,81 +1,154 @@
+ from datetime import date
+ 
+-from django.http import HttpResponse, JsonResponse
++from django.http import (
++    HttpResponseBadRequest,
++    HttpResponseForbidden,
++    HttpResponseNotFound,
++    JsonResponse,
++    StreamingHttpResponse,
++)
+ from django.shortcuts import redirect, render
+ 
+-from .export import build_csv
+-from .filters import parse_filters
+-from .pagination import paginate
+-from .services import dashboard_metrics, serialize_workorder
++from .export_stream import stream_export
++from .filters import FilterError, parse_filters
++from .models import Inspector, Site
++from .pagination import CursorError, paginate_cursor
++from .services import optimized_workorder_queryset, serialize_workorder
++from .summary import dashboard_data
++
++
++class NotFound(Exception):
++    pass
++
++
++def _validate_references(filters):
++    if filters.site_id is not None and not Site.objects.filter(
++        pk=filters.site_id
++    ).exists():
++        raise NotFound("site not found")
++    if filters.assignee_id is not None and not Inspector.objects.filter(
++        pk=filters.assignee_id
++    ).exists():
++        raise NotFound("assignee not found")
++
++
++def _error_response(exc, html=False):
++    if isinstance(exc, NotFound):
++        if html:
++            return HttpResponseNotFound("not found")
++        return JsonResponse({"error": "not found"}, status=404)
++    if html:
++        return HttpResponseBadRequest("invalid parameter")
++    return JsonResponse({"error": str(exc)}, status=400)
++
++
++def _list_data(request):
++    filters, base = parse_filters(request)
++    total = base.count()
++    if total == 0:
++        _validate_references(filters)
++    rows, meta = paginate_cursor(
++        optimized_workorder_queryset(base), filters.cursor, filters.page_size
++    )
++    serialized = [serialize_workorder(order) for order in rows]
++    return filters, serialized, {"count": total, "next_cursor": meta["next_cursor"]}
+ 
+ 
+ def home(request):
+     return redirect("workorder-list")
+ 
+ 
+-def _list_context(request):
+-    filters, queryset = parse_filters(request)
+-    page, meta = paginate(queryset, filters.page, filters.page_size)
+-    rows = [serialize_workorder(order) for order in page]
+-    return filters, rows, meta
+-
+-
+ def workorder_list_page(request):
+-    filters, rows, meta = _list_context(request)
++    try:
++        filters, rows, page = _list_data(request)
++    except (FilterError, CursorError, NotFound) as exc:
++        return _error_response(exc, html=True)
+     return render(
+         request,
+         "patrol/workorder_list.html",
+-        {"rows": rows, "page": meta, "filters": filters},
++        {"rows": rows, "page": page, "filters": filters},
+     )
+ 
+ 
+ def workorder_list_api(request):
+-    filters, rows, meta = _list_context(request)
++    try:
++        _filters, rows, page = _list_data(request)
++    except (FilterError, CursorError, NotFound) as exc:
++        return _error_response(exc)
+     return JsonResponse(
+         {
+-            "count": meta["count"],
++            "count": page["count"],
+             "results": rows,
+-            "page": meta["page"],
+-            "page_size": meta["page_size"],
+-            "next_page": meta["next_page"],
+-            "previous_page": meta["previous_page"],
++            "next_cursor": page["next_cursor"],
+         }
+     )
+ 
+ 
+ def _dashboard_bounds(request):
+-    start = date.fromisoformat(request.GET.get("start", "2025-01-01"))
+-    end = date.fromisoformat(request.GET.get("end", "2025-01-31"))
++    try:
++        start = date.fromisoformat(request.GET.get("start", "2025-01-01"))
++        end = date.fromisoformat(request.GET.get("end", "2025-01-31"))
++    except (TypeError, ValueError) as exc:
++        raise FilterError("start and end must be YYYY-MM-DD dates") from exc
+     site = request.GET.get("site")
+-    return start, end, int(site) if site else None
++    if site in (None, ""):
++        site_id = None
++    else:
++        try:
++            site_id = int(site)
++        except (TypeError, ValueError) as exc:
++            raise FilterError("site must be an integer") from exc
++    return start, end, site_id
+ 
+ 
+ def dashboard_page(request):
+-    start, end, site_id = _dashboard_bounds(request)
+-    metrics = dashboard_metrics(start, end, site_id)
++    try:
++        start, end, site_id = _dashboard_bounds(request)
++    except FilterError as exc:
++        return _error_response(exc, html=True)
++    data = dashboard_data(start, end, site_id)
+     return render(
+         request,
+         "patrol/dashboard.html",
+-        {"metrics": metrics, "start": start, "end": end, "site_id": site_id},
++        {
++            "metrics": data["metrics"],
++            "rows": data["rows"],
++            "start": start,
++            "end": end,
++            "site_id": site_id,
++        },
+     )
+ 
+ 
+ def dashboard_api(request):
+-    start, end, site_id = _dashboard_bounds(request)
+-    metrics = dashboard_metrics(start, end, site_id)
++    try:
++        start, end, site_id = _dashboard_bounds(request)
++    except FilterError as exc:
++        return _error_response(exc)
++    data = dashboard_data(start, end, site_id)
+     return JsonResponse(
+         {
+             "start": start.isoformat(),
+             "end": end.isoformat(),
+             "site": site_id,
+-            "metrics": metrics,
++            "metrics": data["metrics"],
++            "rows": data["rows"],
+         }
+     )
+ 
+ 
+ def export_orders(request):
+-    _filters, queryset = parse_filters(request)
+-    csv_text = build_csv(queryset)
+-    response = HttpResponse(csv_text, content_type="text/csv; charset=utf-8")
++    if not request.user.is_staff:
++        return HttpResponseForbidden("staff only")
++    try:
++        filters, base = parse_filters(request)
++        _validate_references(filters)
++    except FilterError as exc:
++        return _error_response(exc)
++    except NotFound as exc:
++        return _error_response(exc)
++    response = StreamingHttpResponse(
++        stream_export(base), content_type="text/csv; charset=utf-8"
++    )
+     response["Content-Disposition"] = 'attachment; filename="workorders.csv"'
+     return response

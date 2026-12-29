@@ -1,0 +1,15 @@
+Content gate scan
+files_scanned=79
+key_check=skipped
+forbidden_word_hits=0
+exact_clawhunt_api_key_hits=skipped
+agent_key_prefix_hits=0
+plaintext_database_password_hits=0
+old_local_password_pattern_hits=0
+cr_or_bom_or_utf16_files=0
+forbidden_hits=[]
+key_hits=[]
+agent_prefix_hits=[]
+password_hits=[]
+old_password_hits=[]
+encoding_hits=[]

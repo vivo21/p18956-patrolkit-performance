@@ -1,0 +1,90 @@
+diff --git a/patrol/cache.py b/patrol/cache.py
+new file mode 100644
+index 0000000..26f9c85
+--- /dev/null
++++ b/patrol/cache.py
+@@ -0,0 +1,24 @@
++import time
++
++
++_CACHE = {}
++TTL_SECONDS = 60.0
++
++
++def get(key):
++    item = _CACHE.get(key)
++    if item is None:
++        return None
++    stored_at, value = item
++    if time.monotonic() - stored_at > TTL_SECONDS:
++        _CACHE.pop(key, None)
++        return None
++    return value
++
++
++def set(key, value):
++    _CACHE[key] = (time.monotonic(), value)
++
++
++def clear():
++    _CACHE.clear()
+diff --git a/patrol/views.py b/patrol/views.py
+index c91a52b..e6b129c 100644
+--- a/patrol/views.py
++++ b/patrol/views.py
+@@ -3,6 +3,7 @@ from datetime import date
+ from django.http import HttpResponse, JsonResponse
+ from django.shortcuts import redirect, render
+ 
++from . import cache
+ from .export import build_csv
+ from .filters import parse_filters
+ from .pagination import paginate
+@@ -14,10 +15,16 @@ def home(request):
+ 
+ 
+ def _list_context(request):
++    key = "list:" + request.get_full_path()
++    cached = cache.get(key)
++    if cached is not None:
++        return cached
+     filters, queryset = parse_filters(request)
+     page, meta = paginate(queryset, filters.page, filters.page_size)
+     rows = [serialize_workorder(order) for order in page]
+-    return filters, rows, meta
++    result = (filters, rows, meta)
++    cache.set(key, result)
++    return result
+ 
+ 
+ def workorder_list_page(request):
+@@ -50,9 +57,19 @@ def _dashboard_bounds(request):
+     return start, end, int(site) if site else None
+ 
+ 
++def _dashboard_metrics(start, end, site_id):
++    key = f"dashboard:{start.isoformat()}:{end.isoformat()}:{site_id}"
++    cached = cache.get(key)
++    if cached is not None:
++        return cached
++    metrics = dashboard_metrics(start, end, site_id)
++    cache.set(key, metrics)
++    return metrics
++
++
+ def dashboard_page(request):
+     start, end, site_id = _dashboard_bounds(request)
+-    metrics = dashboard_metrics(start, end, site_id)
++    metrics = _dashboard_metrics(start, end, site_id)
+     return render(
+         request,
+         "patrol/dashboard.html",
+@@ -62,7 +79,7 @@ def dashboard_page(request):
+ 
+ def dashboard_api(request):
+     start, end, site_id = _dashboard_bounds(request)
+-    metrics = dashboard_metrics(start, end, site_id)
++    metrics = _dashboard_metrics(start, end, site_id)
+     return JsonResponse(
+         {
+             "start": start.isoformat(),

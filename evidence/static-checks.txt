@@ -1,0 +1,17 @@
+Static checks
+baseline patrolkit+patrol source files (review-p18956 @ a4cc358138902f2ca8ef954b488f6ee98a31ba82): 26
+solution-ref source files: 34
+alt-ref source files: 34
+verifier files: 8
+verifier test counts: {"test_list.py": 6, "test_plans.py": 5, "test_pagination.py": 5, "test_stats.py": 5, "test_export.py": 3, "test_regression.py": 2} total=26
+branches:
+  review-p18956 a4cc358138902f2ca8ef954b488f6ee98a31ba82
+  solution-ref 781966ec08669f10d12289a7b35f3f1723e8b768
+  alt-ref 44ac7d072fb96d2df62945658c48da3d77f67c8c
+  evade-1 c2f9e912288e7359c76b4ff5b2ab5e642cf688e2
+  evade-2 e96d8b170501a1fa73db1127cc02f0f453e9c916
+  evade-3 46b956b939dc42f7164bfa178a0b11c66cd7f90f
+candidate main: 890cbdd866a2198b40755bfcd5cb8bcdb0457545
+candidate tracked files: 46
+candidate verifier sha256 matches baseline: True
+candidate forbidden paths (solution/alt/evidence/scripts/EVIDENCE/SELF-CHECK/MANIFEST/trajectory): []

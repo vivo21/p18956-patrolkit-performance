@@ -1,0 +1,20 @@
+Environment / dependency versions
+platform=Windows-11-10.0.26300-SP0
+python=3.13.18 (main, Dec 15 2026, 20:47:45) [MSC v.1944 64 bit (AMD64)]
+Django==5.1.15 license=BSD-3-Clause
+psycopg==3.3.11 license=LGPL-3.0-only
+psycopg-binary==3.3.11 license=LGPL-3.0-only
+pytest==8.4.2 license=MIT
+pytest-django==4.11.1 license=BSD-3-Clause
+sqlparse==0.6.1 license=
+tzdata==2026.6 license=Apache-2.0
+pluggy==1.7.0 license=MIT
+packaging==26.4 license=Apache-2.0 OR BSD-2-Clause
+iniconfig==2.3.1 license=MIT
+pygments==2.21.1 license=BSD-2-Clause
+colorama==0.4.6 license=
+git=git version 2.56.0.windows.4
+pg_ctl=pg_ctl (PostgreSQL) 17.6
+psql=psql (PostgreSQL) 17.6
+
+pip freeze:
