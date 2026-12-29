@@ -1,5 +1,5 @@
 Content gate scan
-files_scanned=79
+files_scanned=80
 key_check=skipped
 forbidden_word_hits=0
 exact_clawhunt_api_key_hits=skipped

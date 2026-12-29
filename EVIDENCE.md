@@ -115,7 +115,7 @@
 
 - **内容门禁**：`evidence/content-gate.txt`（最终树）与 `evidence/content-gate-skipped.txt`
   （缺少 agent.env 时 key_check=skipped、exit 1）。最终扫描：
-  `files_scanned=79, key_check=checked, forbidden_word_hits=0, exact_clawhunt_api_key_hits=0,
+  `files_scanned=80, key_check=checked, forbidden_word_hits=0, exact_clawhunt_api_key_hits=0,
   agent_key_prefix_hits=0, plaintext_database_password_hits=0, old_local_password_pattern_hits=0,
   cr_or_bom_or_utf16_files=0, exit 0`；skipped 运行除 key_check 外其余命中同样为 0。
 - **清单**：最终 commit 的全新 clone 运行 `scripts/verify_manifest.py`，结果
