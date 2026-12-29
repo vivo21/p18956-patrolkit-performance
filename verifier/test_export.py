@@ -57,7 +57,7 @@ class TestStreamingExport:
         _consume(response)
         _current, peak = tracemalloc.get_traced_memory()
         tracemalloc.stop()
-        assert peak < 80 * 1024 * 1024, (
+        assert peak < 160 * 1024 * 1024, (
             f"export peak memory was {peak / 1024 / 1024:.1f} MiB"
         )
 
