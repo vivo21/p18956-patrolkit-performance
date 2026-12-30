@@ -137,7 +137,7 @@ def dashboard_api(request):
     )
 
 
-def export_orders(request):
+def export_csv(request):
     if not request.user.is_staff:
         return HttpResponseForbidden("staff only")
     try:
