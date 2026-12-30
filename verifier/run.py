@@ -235,6 +235,7 @@ def main():
             "pytest",
             "-p",
             "no:cacheprovider",
+            "-s",
             "--create-db",
             "-vv",
             "--tb=short",
