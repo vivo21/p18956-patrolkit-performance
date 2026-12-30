@@ -121,7 +121,7 @@ verifier 的 3 次采样中位数：solution 导出 **8.216 s**、深页 **0.169
   `wheelhouse/SHA256SUMS.txt`、`wheelhouse/README.md`；
 - `scripts/build_wheelhouse.py`：可复现的离线构建脚本；
 - `run.sh`/`run.ps1`、`TASK.md`、候选包：离线安装与验证说明；
-- `evidence/offline-*.txt`：断网/无索引全新 venv 的 pip install、migrate、seed_patrol、
+- `evidence/offline-*.txt`：无索引全新 venv 的 pip install、migrate、seed_patrol、
   run.ps1/run.sh 原始输出。
 
 ## 竞标承诺的 12 项交付物
