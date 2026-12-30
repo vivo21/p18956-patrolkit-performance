@@ -122,7 +122,26 @@ def managed_postgres(notify=True):
     if not 1 <= port <= 65535:
         raise SystemExit(f"invalid PGPORT: {port}")
     password = secrets.token_urlsafe(24)
-    root = Path(tempfile.mkdtemp(prefix="patrolkit-pg-"))
+    # tempfile.mkdtemp() passes mode=0o700 on Windows. Python 3.13 then
+    # installs an ACL containing only SYSTEM/Administrators/OWNER RIGHTS,
+    # which can deny the initdb child process access to its password file and
+    # data directory in restricted host environments. Use an inherited-ACL
+    # random directory on Windows; keep 0700 on POSIX.
+    base = Path(tempfile.gettempdir())
+    root = None
+    for _ in range(100):
+        candidate = base / ("patrolkit-pg-" + secrets.token_hex(8))
+        try:
+            if os.name == "nt":
+                candidate.mkdir()
+            else:
+                candidate.mkdir(mode=0o700)
+            root = candidate
+            break
+        except FileExistsError:
+            continue
+    if root is None:
+        raise SystemExit("could not create a temporary PostgreSQL directory")
     data = root / "data"
     log = root / "postgres.log"
     password_file = root / "initdb-password"
