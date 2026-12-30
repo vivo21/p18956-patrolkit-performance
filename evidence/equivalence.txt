@@ -1,0 +1,44 @@
+Two-implementation equivalence check
+solution=evidence/measure-reference.json
+alt=evidence/measure-alt-ref.json
+solution_branch=HEAD
+alt_branch=HEAD
+
+query parameters:
+  list_api: {"site": 3, "status": "done", "date_from": "2025-01-01", "date_to": "2025-03-31", "page_size": 20}
+  dashboard: {"start": "2025-01-01", "end": "2025-01-31", "site": 1}
+
+list_api.count: equal=True
+  solution_sha256=3c6e8808c22aa924bdb995be04e00b282f5981af1106d20d45f61ebbe5fa170c
+  alt_sha256=3c6e8808c22aa924bdb995be04e00b282f5981af1106d20d45f61ebbe5fa170c
+  solution=9644
+  alt=9644
+list_api.results: equal=True
+  solution_sha256=a64b82dc991ee50176909a39792d53134d501cc9e35cbcc6998647b4fb3738e3
+  alt_sha256=a64b82dc991ee50176909a39792d53134d501cc9e35cbcc6998647b4fb3738e3
+list_api.next_cursor: equal=True
+  solution_sha256=fc32fca7900b28f93ddd7f87d8863387346c324797ec3e55e430036b73af86cd
+  alt_sha256=fc32fca7900b28f93ddd7f87d8863387346c324797ec3e55e430036b73af86cd
+  solution='MjAyNS0wMy0zMVQxOToxMzoxOSswMDowMHwxMzc5Nzk'
+  alt='MjAyNS0wMy0zMVQxOToxMzoxOSswMDowMHwxMzc5Nzk'
+dashboard.start: equal=True
+  solution_sha256=17c5eab0a459b36f35bd2a92f8898fdb0c9f8007dbdbb69292da3a5b0bf2cd3e
+  alt_sha256=17c5eab0a459b36f35bd2a92f8898fdb0c9f8007dbdbb69292da3a5b0bf2cd3e
+dashboard.end: equal=True
+  solution_sha256=ecac3b84550e9eacb588b117142a307e0b1588ac6565145ae518f37234db489d
+  alt_sha256=ecac3b84550e9eacb588b117142a307e0b1588ac6565145ae518f37234db489d
+dashboard.site: equal=True
+  solution_sha256=6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b
+  alt_sha256=6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b
+dashboard.metrics: equal=True
+  solution_sha256=fae51695a12c6562a1b9d61008e66c297766d15c02aa0d66b842aeed8f8d5c86
+  alt_sha256=fae51695a12c6562a1b9d61008e66c297766d15c02aa0d66b842aeed8f8d5c86
+dashboard.rows: equal=True
+  solution_sha256=09bc81778099b87e360e9e72715cab18672ba9583ee5037af241830db7c940b2
+  alt_sha256=09bc81778099b87e360e9e72715cab18672ba9583ee5037af241830db7c940b2
+
+list_api first result (solution): {"id": 671067, "title": "工单671067 温度复测", "status": "done", "priority": 2, "created_at": "2025-03-31T23:51:56+00:00", "site": {"id": 3, "name": "南湖巡检站"}, "device": {"id": 411, "code": "DEV-00411", "name": "电梯 0411"}, "assignee": {"id": 27, "name": "巡检员027"}, "photo_count": 1}
+dashboard metrics: {"orders": 5611, "completed": 3342, "pending": 1989, "photos": 8412, "completion_rate": 0.5956}
+dashboard rows count: 31
+
+difference_zero=True

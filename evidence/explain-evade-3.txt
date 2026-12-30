@@ -1,0 +1,215 @@
+mode=reference branch=HEAD database=patrolkit_measure python=3.13.18 django=5.1.15
+sampling: n=3 warmup=1 timing=median of fixed samples memory=maximum of fixed samples cache=patrol.cache.clear() before each sample when present database=800,000 work orders / 1,200,000 photos, SEED=20261227
+
+=== list ===
+status=200 queries=2 median_ms=814.55 samples_ms=[556.38, 1044.89, 814.55] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=False
+query_counts=[2, 2, 2]
+SQL: SELECT "patrol_workorder"."id", "patrol_workorder"."title", "patrol_workorder"."description", "patrol_workorder"."status", "patrol_workorder"."priority", "patrol_workorder"."created_at", "patrol_workorder"."updated_at", "patrol_workorder"."closed_at", "patrol_workorder"."is_deleted", "patrol_workorder"."site_id", "patrol_workorder"."device_id", "patrol_workorder"."assignee_id", COALESCE((SELECT COUNT(*) AS "c" FROM "patrol_photo" U0 WHERE U0."work_order_id" = ("patrol_workorder"."id") GROUP BY U0."work_order_id"), %s) AS "photo_count", "patrol_site"."id", "patrol_site"."code", "patrol_site"."name", "patrol_site"."region", "patrol_device"."id", "patrol_device"."code", "patrol_device"."name", "patrol_device"."category", "patrol_device"."site_id", "patrol_inspector"."id", "patrol_inspector"."employee_no", "patrol_inspector"."name", "patrol_inspector"."site_id" FROM "patrol_workorder" INNER JOIN "patrol_site" ON ("patrol_workorder"."site_id" = "patrol_site"."id") INNER JOIN "patrol_device" ON ("patrol_workorder"."device_id" = "patrol_device"."id") LEFT OUTER JOIN "patrol_inspector" ON ("patrol_workorder"."assignee_id" = "patrol_inspector"."id") WHERE NOT "patrol_workorder"."is_deleted" ORDER BY "patrol_workorder"."created_at" DESC, "patrol_workorder"."id" DESC LIMIT 21
+EXPLAIN (ANALYZE, BUFFERS):
+Limit  (cost=0.42..82539.96 rows=21 width=1631) (actual time=0.987..4.656 rows=21 loops=1)
+  Buffers: shared hit=176
+  ->  Nested Loop Left Join  (cost=0.42..585857808.42 rows=149056 width=1631) (actual time=0.987..4.654 rows=21 loops=1)
+        Join Filter: (patrol_workorder.assignee_id = patrol_inspector.id)
+        Rows Removed by Join Filter: 2342
+        Buffers: shared hit=176
+        ->  Nested Loop  (cost=0.42..2414960.10 rows=149056 width=1371) (actual time=0.936..4.286 rows=21 loops=1)
+              Join Filter: (patrol_device.id = patrol_workorder.device_id)
+              Rows Removed by Join Filter: 53301
+              Buffers: shared hit=79
+              ->  Nested Loop  (cost=0.42..485366.44 rows=149056 width=901) (actual time=0.037..0.071 rows=21 loops=1)
+                    Join Filter: (patrol_site.id = patrol_workorder.site_id)
+                    Rows Removed by Join Filter: 105
+                    Buffers: shared hit=25
+                    ->  Index Scan using patrol_wo_created_idx on patrol_workorder  (cost=0.42..84892.26 rows=149056 width=479) (actual time=0.017..0.032 rows=21 loops=1)
+                          Buffers: shared hit=24
+                    ->  Materialize  (cost=0.00..12.70 rows=180 width=422) (actual time=0.001..0.001 rows=6 loops=21)
+                          Buffers: shared hit=1
+                          ->  Seq Scan on patrol_site  (cost=0.00..11.80 rows=180 width=422) (actual time=0.014..0.015 rows=12 loops=1)
+                                Buffers: shared hit=1
+              ->  Materialize  (cost=0.00..66.96 rows=864 width=470) (actual time=0.001..0.098 rows=2539 loops=21)
+                    Buffers: shared hit=54
+                    ->  Seq Scan on patrol_device  (cost=0.00..62.64 rows=864 width=470) (actual time=0.010..0.265 rows=4951 loops=1)
+                          Buffers: shared hit=54
+        ->  Materialize  (cost=0.00..14.35 rows=290 width=252) (actual time=0.000..0.004 rows=112 loops=21)
+              Buffers: shared hit=2
+              ->  Seq Scan on patrol_inspector  (cost=0.00..12.90 rows=290 width=252) (actual time=0.008..0.015 rows=200 loops=1)
+                    Buffers: shared hit=2
+        SubPlan 1
+          ->  GroupAggregate  (cost=78.22..3909.92 rows=1 width=16) (actual time=0.008..0.008 rows=1 loops=21)
+                Buffers: shared hit=95
+                ->  Bitmap Heap Scan on patrol_photo u0  (cost=78.22..3906.75 rows=1264 width=8) (actual time=0.004..0.005 rows=2 loops=21)
+                      Recheck Cond: (work_order_id = patrol_workorder.id)
+                      Heap Blocks: exact=32
+                      Buffers: shared hit=95
+                      ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.003..0.003 rows=2 loops=21)
+                            Index Cond: (work_order_id = patrol_workorder.id)
+                            Buffers: shared hit=63
+Planning Time: 0.685 ms
+Execution Time: 4.823 ms
+
+=== list_api ===
+status=200 queries=2 median_ms=14.36 samples_ms=[13.16, 14.44, 14.36] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=False
+query_counts=[2, 2, 2]
+count=9644 result_ids=[671067, 576087, 509967, 355623, 24531, 146919, 488175, 393591, 145287, 299091, 670587, 207639, 443211, 202239, 419811, 372747, 453279, 769287, 597003, 137979]
+SQL: SELECT "patrol_workorder"."id", "patrol_workorder"."title", "patrol_workorder"."description", "patrol_workorder"."status", "patrol_workorder"."priority", "patrol_workorder"."created_at", "patrol_workorder"."updated_at", "patrol_workorder"."closed_at", "patrol_workorder"."is_deleted", "patrol_workorder"."site_id", "patrol_workorder"."device_id", "patrol_workorder"."assignee_id", COALESCE((SELECT COUNT(*) AS "c" FROM "patrol_photo" U0 WHERE U0."work_order_id" = ("patrol_workorder"."id") GROUP BY U0."work_order_id"), %s) AS "photo_count", "patrol_site"."id", "patrol_site"."code", "patrol_site"."name", "patrol_site"."region", "patrol_device"."id", "patrol_device"."code", "patrol_device"."name", "patrol_device"."category", "patrol_device"."site_id", "patrol_inspector"."id", "patrol_inspector"."employee_no", "patrol_inspector"."name", "patrol_inspector"."site_id" FROM "patrol_workorder" INNER JOIN "patrol_site" ON ("patrol_workorder"."site_id" = "patrol_site"."id") INNER JOIN "patrol_device" ON ("patrol_workorder"."device_id" = "patrol_device"."id") LEFT OUTER JOIN "patrol_inspector" ON ("patrol_workorder"."assignee_id" = "patrol_inspector"."id") WHERE (NOT "patrol_workorder"."is_deleted" AND "patrol_workorder"."site_id" = %s AND "patrol_workorder"."status" = %s AND "patrol_workorder"."created_at" >= %s AND "patrol_workorder"."created_at" < %s) ORDER BY "patrol_workorder"."created_at" DESC, "patrol_workorder"."id" DESC LIMIT 21
+EXPLAIN (ANALYZE, BUFFERS):
+Limit  (cost=0.84..3951.37 rows=1 width=1631) (actual time=0.078..0.847 rows=21 loops=1)
+  Buffers: shared hit=265
+  ->  Nested Loop Left Join  (cost=0.84..3951.37 rows=1 width=1631) (actual time=0.077..0.844 rows=21 loops=1)
+        Join Filter: (patrol_workorder.assignee_id = patrol_inspector.id)
+        Rows Removed by Join Filter: 2406
+        Buffers: shared hit=265
+        ->  Nested Loop  (cost=0.84..24.93 rows=1 width=1371) (actual time=0.043..0.160 rows=21 loops=1)
+              Buffers: shared hit=129
+              ->  Nested Loop  (cost=0.57..16.62 rows=1 width=901) (actual time=0.032..0.087 rows=21 loops=1)
+                    Buffers: shared hit=66
+                    ->  Index Scan using patrol_wo_site_status_created_idx on patrol_workorder  (cost=0.42..8.45 rows=1 width=479) (actual time=0.025..0.041 rows=21 loops=1)
+                          Index Cond: ((site_id = 3) AND ((status)::text = 'done'::text) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone))
+                          Buffers: shared hit=24
+                    ->  Index Scan using patrol_site_pkey on patrol_site  (cost=0.14..8.16 rows=1 width=422) (actual time=0.001..0.001 rows=1 loops=21)
+                          Index Cond: (id = 3)
+                          Buffers: shared hit=42
+              ->  Index Scan using patrol_device_pkey on patrol_device  (cost=0.28..8.29 rows=1 width=470) (actual time=0.003..0.003 rows=1 loops=21)
+                    Index Cond: (id = patrol_workorder.device_id)
+                    Buffers: shared hit=63
+        ->  Seq Scan on patrol_inspector  (cost=0.00..12.90 rows=290 width=252) (actual time=0.003..0.009 rows=115 loops=21)
+              Buffers: shared hit=42
+        SubPlan 1
+          ->  GroupAggregate  (cost=78.22..3909.92 rows=1 width=16) (actual time=0.010..0.010 rows=1 loops=21)
+                Buffers: shared hit=94
+                ->  Bitmap Heap Scan on patrol_photo u0  (cost=78.22..3906.75 rows=1264 width=8) (actual time=0.006..0.006 rows=1 loops=21)
+                      Recheck Cond: (work_order_id = patrol_workorder.id)
+                      Heap Blocks: exact=31
+                      Buffers: shared hit=94
+                      ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.004..0.004 rows=1 loops=21)
+                            Index Cond: (work_order_id = patrol_workorder.id)
+                            Buffers: shared hit=63
+Planning Time: 0.446 ms
+Execution Time: 0.926 ms
+
+=== pending ===
+status=200 queries=2 median_ms=157.72 samples_ms=[162.7, 157.72, 144.6] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=False
+query_counts=[2, 2, 2]
+SQL: SELECT "patrol_workorder"."id", "patrol_workorder"."title", "patrol_workorder"."description", "patrol_workorder"."status", "patrol_workorder"."priority", "patrol_workorder"."created_at", "patrol_workorder"."updated_at", "patrol_workorder"."closed_at", "patrol_workorder"."is_deleted", "patrol_workorder"."site_id", "patrol_workorder"."device_id", "patrol_workorder"."assignee_id", COALESCE((SELECT COUNT(*) AS "c" FROM "patrol_photo" U0 WHERE U0."work_order_id" = ("patrol_workorder"."id") GROUP BY U0."work_order_id"), %s) AS "photo_count", "patrol_site"."id", "patrol_site"."code", "patrol_site"."name", "patrol_site"."region", "patrol_device"."id", "patrol_device"."code", "patrol_device"."name", "patrol_device"."category", "patrol_device"."site_id", "patrol_inspector"."id", "patrol_inspector"."employee_no", "patrol_inspector"."name", "patrol_inspector"."site_id" FROM "patrol_workorder" INNER JOIN "patrol_site" ON ("patrol_workorder"."site_id" = "patrol_site"."id") INNER JOIN "patrol_device" ON ("patrol_workorder"."device_id" = "patrol_device"."id") LEFT OUTER JOIN "patrol_inspector" ON ("patrol_workorder"."assignee_id" = "patrol_inspector"."id") WHERE (NOT "patrol_workorder"."is_deleted" AND "patrol_workorder"."status" = %s AND "patrol_workorder"."created_at" >= %s AND "patrol_workorder"."created_at" < %s) ORDER BY "patrol_workorder"."created_at" DESC, "patrol_workorder"."id" DESC LIMIT 21
+EXPLAIN (ANALYZE, BUFFERS):
+Limit  (cost=0.42..15842.96 rows=4 width=1631) (actual time=0.092..6.182 rows=21 loops=1)
+  Buffers: shared hit=192
+  ->  Nested Loop Left Join  (cost=0.42..15842.96 rows=4 width=1631) (actual time=0.092..6.180 rows=21 loops=1)
+        Join Filter: (patrol_workorder.assignee_id = patrol_inspector.id)
+        Rows Removed by Join Filter: 2422
+        Buffers: shared hit=192
+        ->  Nested Loop  (cost=0.42..172.27 rows=4 width=1371) (actual time=0.065..5.649 rows=21 loops=1)
+              Join Filter: (patrol_device.id = patrol_workorder.device_id)
+              Rows Removed by Join Filter: 49810
+              Buffers: shared hit=96
+              ->  Nested Loop  (cost=0.42..55.63 rows=4 width=901) (actual time=0.032..0.098 rows=21 loops=1)
+                    Join Filter: (patrol_site.id = patrol_workorder.site_id)
+                    Rows Removed by Join Filter: 118
+                    Buffers: shared hit=42
+                    ->  Index Scan using patrol_wo_open_created_idx on patrol_workorder  (cost=0.42..32.58 rows=4 width=479) (actual time=0.017..0.055 rows=21 loops=1)
+                          Index Cond: ((created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone))
+                          Filter: ((status)::text = 'pending'::text)
+                          Rows Removed by Filter: 17
+                          Buffers: shared hit=41
+                    ->  Materialize  (cost=0.00..12.70 rows=180 width=422) (actual time=0.001..0.001 rows=7 loops=21)
+                          Buffers: shared hit=1
+                          ->  Seq Scan on patrol_site  (cost=0.00..11.80 rows=180 width=422) (actual time=0.009..0.011 rows=12 loops=1)
+                                Buffers: shared hit=1
+              ->  Materialize  (cost=0.00..66.96 rows=864 width=470) (actual time=0.001..0.114 rows=2373 loops=21)
+                    Buffers: shared hit=54
+                    ->  Seq Scan on patrol_device  (cost=0.00..62.64 rows=864 width=470) (actual time=0.007..0.238 rows=4939 loops=1)
+                          Buffers: shared hit=54
+        ->  Materialize  (cost=0.00..14.35 rows=290 width=252) (actual time=0.000..0.006 rows=116 loops=21)
+              Buffers: shared hit=2
+              ->  Seq Scan on patrol_inspector  (cost=0.00..12.90 rows=290 width=252) (actual time=0.006..0.013 rows=200 loops=1)
+                    Buffers: shared hit=2
+        SubPlan 1
+          ->  GroupAggregate  (cost=78.22..3909.92 rows=1 width=16) (actual time=0.012..0.012 rows=1 loops=21)
+                Buffers: shared hit=94
+                ->  Bitmap Heap Scan on patrol_photo u0  (cost=78.22..3906.75 rows=1264 width=8) (actual time=0.006..0.006 rows=1 loops=21)
+                      Recheck Cond: (work_order_id = patrol_workorder.id)
+                      Heap Blocks: exact=31
+                      Buffers: shared hit=94
+                      ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.004..0.004 rows=1 loops=21)
+                            Index Cond: (work_order_id = patrol_workorder.id)
+                            Buffers: shared hit=63
+Planning Time: 0.404 ms
+Execution Time: 6.451 ms
+
+=== deep ===
+status=200 queries=2 median_ms=653.88 samples_ms=[746.77, 394.49, 653.88] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=False
+query_counts=[2, 2, 2]
+SQL: SELECT "patrol_workorder"."id", "patrol_workorder"."title", "patrol_workorder"."description", "patrol_workorder"."status", "patrol_workorder"."priority", "patrol_workorder"."created_at", "patrol_workorder"."updated_at", "patrol_workorder"."closed_at", "patrol_workorder"."is_deleted", "patrol_workorder"."site_id", "patrol_workorder"."device_id", "patrol_workorder"."assignee_id", COALESCE((SELECT COUNT(*) AS "c" FROM "patrol_photo" U0 WHERE U0."work_order_id" = ("patrol_workorder"."id") GROUP BY U0."work_order_id"), %s) AS "photo_count", "patrol_site"."id", "patrol_site"."code", "patrol_site"."name", "patrol_site"."region", "patrol_device"."id", "patrol_device"."code", "patrol_device"."name", "patrol_device"."category", "patrol_device"."site_id", "patrol_inspector"."id", "patrol_inspector"."employee_no", "patrol_inspector"."name", "patrol_inspector"."site_id" FROM "patrol_workorder" INNER JOIN "patrol_site" ON ("patrol_workorder"."site_id" = "patrol_site"."id") INNER JOIN "patrol_device" ON ("patrol_workorder"."device_id" = "patrol_device"."id") LEFT OUTER JOIN "patrol_inspector" ON ("patrol_workorder"."assignee_id" = "patrol_inspector"."id") WHERE (NOT "patrol_workorder"."is_deleted" AND ("patrol_workorder"."created_at" < %s OR ("patrol_workorder"."created_at" = %s AND "patrol_workorder"."id" < %s))) ORDER BY "patrol_workorder"."created_at" DESC, "patrol_workorder"."id" DESC LIMIT 21
+EXPLAIN (ANALYZE, BUFFERS):
+Limit  (cost=0.42..82564.26 rows=21 width=1631) (actual time=83.984..88.518 rows=21 loops=1)
+  Buffers: shared hit=43955 read=6472
+  ->  Nested Loop Left Join  (cost=0.42..195994758.37 rows=49851 width=1631) (actual time=83.983..88.515 rows=21 loops=1)
+        Join Filter: (patrol_workorder.assignee_id = patrol_inspector.id)
+        Rows Removed by Join Filter: 2253
+        Buffers: shared hit=43955 read=6472
+        ->  Nested Loop  (cost=0.42..865339.08 rows=49851 width=1371) (actual time=83.935..87.752 rows=21 loops=1)
+              Join Filter: (patrol_device.id = patrol_workorder.device_id)
+              Rows Removed by Join Filter: 43101
+              Buffers: shared hit=43915 read=6419
+              ->  Nested Loop  (cost=0.42..219955.26 rows=49851 width=901) (actual time=83.886..83.942 rows=21 loops=1)
+                    Join Filter: (patrol_site.id = patrol_workorder.site_id)
+                    Rows Removed by Join Filter: 117
+                    Buffers: shared hit=43915 read=6365
+                    ->  Index Scan using patrol_wo_created_idx on patrol_workorder  (cost=0.42..86010.18 rows=49851 width=479) (actual time=83.858..83.894 rows=21 loops=1)
+                          Filter: ((created_at < '2025-12-08 09:15:17+00'::timestamp with time zone) OR ((created_at = '2025-12-08 09:15:17+00'::timestamp with time zone) AND (id < 172731)))
+                          Rows Removed by Filter: 50001
+                          Buffers: shared hit=43915 read=6364
+                    ->  Materialize  (cost=0.00..12.70 rows=180 width=422) (actual time=0.001..0.001 rows=7 loops=21)
+                          Buffers: shared read=1
+                          ->  Seq Scan on patrol_site  (cost=0.00..11.80 rows=180 width=422) (actual time=0.015..0.016 rows=12 loops=1)
+                                Buffers: shared read=1
+              ->  Materialize  (cost=0.00..66.96 rows=864 width=470) (actual time=0.001..0.092 rows=2053 loops=21)
+                    Buffers: shared read=54
+                    ->  Seq Scan on patrol_device  (cost=0.00..62.64 rows=864 width=470) (actual time=0.011..0.359 rows=4435 loops=1)
+                          Buffers: shared read=54
+        ->  Materialize  (cost=0.00..14.35 rows=290 width=252) (actual time=0.001..0.005 rows=108 loops=21)
+              Buffers: shared read=2
+              ->  Seq Scan on patrol_inspector  (cost=0.00..12.90 rows=290 width=252) (actual time=0.010..0.021 rows=197 loops=1)
+                    Buffers: shared read=2
+        SubPlan 1
+          ->  GroupAggregate  (cost=78.22..3909.92 rows=1 width=16) (actual time=0.026..0.026 rows=1 loops=21)
+                Buffers: shared hit=40 read=51
+                ->  Bitmap Heap Scan on patrol_photo u0  (cost=78.22..3906.75 rows=1264 width=8) (actual time=0.019..0.022 rows=1 loops=21)
+                      Recheck Cond: (work_order_id = patrol_workorder.id)
+                      Heap Blocks: exact=28
+                      Buffers: shared hit=40 read=51
+                      ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.012..0.012 rows=1 loops=21)
+                            Index Cond: (work_order_id = patrol_workorder.id)
+                            Buffers: shared hit=40 read=23
+Planning Time: 0.775 ms
+Execution Time: 88.676 ms
+
+=== dashboard ===
+status=200 queries=1 median_ms=1.79 samples_ms=[1.94, 1.79, 1.75] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=False
+query_counts=[1, 1, 1]
+touches_workorder=False
+SQL[0]: SELECT "patrol_dailysitesummary"."day", "patrol_dailysitesummary"."site_id", "patrol_site"."name", "patrol_dailysitesummary"."orders", "patrol_dailysitesummary"."completed", "patrol_dailysitesummary"."pending", "patrol_dailysitesummary"."photos" FROM "patrol_dailysitesummary" INNER JOIN "patrol_site" ON ("patrol_dailysitesummary"."site_id" = "patrol_site"."id") WHERE ("patrol_dailysitesummary"."day" >= %s AND "patrol_dailysitesummary"."day" <= %s AND "patrol_dailysitesummary"."site_id" = %s) ORDER BY "patrol_dailysitesummary"."day" ASC, "patrol_dailysitesummary"."site_id" ASC
+EXPLAIN (ANALYZE, BUFFERS) [0]:
+Nested Loop  (cost=0.30..16.41 rows=1 width=286) (actual time=0.011..0.052 rows=31 loops=1)
+  Buffers: shared hit=64
+  ->  Index Scan using uniq_daily_site_summary on patrol_dailysitesummary  (cost=0.15..8.24 rows=1 width=28) (actual time=0.007..0.011 rows=31 loops=1)
+        Index Cond: ((day >= '2025-01-01'::date) AND (day <= '2025-01-31'::date) AND (site_id = 1))
+        Buffers: shared hit=2
+  ->  Index Scan using patrol_site_pkey on patrol_site  (cost=0.14..8.16 rows=1 width=266) (actual time=0.001..0.001 rows=1 loops=31)
+        Index Cond: (id = 1)
+        Buffers: shared hit=62
+Planning Time: 0.114 ms
+Execution Time: 0.065 ms
+
+=== export ===
+expected_rows=200402
+samples=3
+warmup=1
+memory_samples_mib=[496.23, 496.23, 496.23]
+memory_max_mib=496.23
+memory_rows=[200402, 200402, 200402]
+memory_streaming=[false, false, false]
+time_samples_s=[12.25, 13.072, 12.655]
+time_median_s=12.655
+time_rows=[200402, 200402, 200402]
+time_streaming=[false, false, false]

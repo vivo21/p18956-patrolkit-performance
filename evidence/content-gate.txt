@@ -1,5 +1,7 @@
 Content gate scan
-files_scanned=80
+files_scanned=127
+text_files_checked=109
+binary_files_skipped=18
 key_check=checked
 forbidden_word_hits=0
 exact_clawhunt_api_key_hits=0
@@ -13,3 +15,4 @@ agent_prefix_hits=[]
 password_hits=[]
 old_password_hits=[]
 encoding_hits=[]
+binary_skipped=['wheelhouse/asgiref-3.14.0-py3-none-any.whl', 'wheelhouse/colorama-0.4.6-py2.py3-none-any.whl', 'wheelhouse/django-5.1.15-py3-none-any.whl', 'wheelhouse/exceptiongroup-1.3.2-py3-none-any.whl', 'wheelhouse/iniconfig-2.3.1-py3-none-any.whl', 'wheelhouse/packaging-26.4-py3-none-any.whl', 'wheelhouse/pluggy-1.7.0-py3-none-any.whl', 'wheelhouse/psycopg-3.3.11-py3-none-any.whl', 'wheelhouse/psycopg_binary-3.3.11-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl', 'wheelhouse/psycopg_binary-3.3.11-cp313-cp313-win_amd64.whl', 'wheelhouse/pygments-2.21.1-py3-none-any.whl', 'wheelhouse/pytest-8.4.2-py3-none-any.whl', 'wheelhouse/pytest_django-4.11.1-py3-none-any.whl', 'wheelhouse/sqlparse-0.6.1-py3-none-any.whl', 'wheelhouse/tomli-2.5.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl', 'wheelhouse/tomli-2.5.0-cp313-cp313-win_amd64.whl', 'wheelhouse/typing_extensions-4.16.0-py3-none-any.whl', 'wheelhouse/tzdata-2026.6-py2.py3-none-any.whl']

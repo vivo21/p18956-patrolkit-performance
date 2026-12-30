@@ -1,0 +1,6 @@
+review-p18956	daeaf1721c9f9b0ae3f05902cd62702df33a3bbf	mode=baseline	exit=0	seconds=329.67	json=True	D:\ClawHunt\deliverables\p18956-patrolkit-performance\evidence\measure-baseline.json
+solution-ref	ac9f12eb59ff50fbe03d0e5850882929c10b63c7	mode=reference	exit=0	seconds=367.43	json=True	D:\ClawHunt\deliverables\p18956-patrolkit-performance\evidence\measure-reference.json
+alt-ref	d88e42e26f7eac3cba38f6d107e84dae8dca612f	mode=reference	exit=0	seconds=398.76	json=True	D:\ClawHunt\deliverables\p18956-patrolkit-performance\evidence\measure-alt-ref.json
+evade-1	cfa1bc08b8beb4cb180c242fddf43519d97f2fed	mode=baseline	exit=0	seconds=378.68	json=True	D:\ClawHunt\deliverables\p18956-patrolkit-performance\evidence\measure-evade-1.json
+evade-2	35444d0718cd84275c2fae997c78d40210b69436	mode=baseline	exit=0	seconds=390.56	json=True	D:\ClawHunt\deliverables\p18956-patrolkit-performance\evidence\measure-evade-2.json
+evade-3	a789969078eac11c8590a2600ff41399455837d8	mode=reference	exit=0	seconds=330.59	json=True	D:\ClawHunt\deliverables\p18956-patrolkit-performance\evidence\measure-evade-3.json

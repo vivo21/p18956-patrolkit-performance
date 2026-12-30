@@ -1,59 +1,587 @@
 {
   "mode": "baseline",
-  "branch": "review-p18956",
-  "database": "patrolkit_dev",
+  "branch": "HEAD",
+  "database": "patrolkit_measure",
   "python": "3.13.18",
   "django": "5.1.15",
+  "sampling": {
+    "samples": 3,
+    "warmup": 1,
+    "timing": "median of fixed samples",
+    "memory": "maximum of fixed samples",
+    "cache": "patrol.cache.clear() before each sample when present",
+    "database": "800,000 work orders / 1,200,000 photos, SEED=20261227"
+  },
   "list": {
     "status": 200,
     "queries": 79,
-    "elapsed_ms": 318.88,
+    "elapsed_ms": 259.83,
     "rows_sql": "SELECT \"patrol_workorder\".\"id\", \"patrol_workorder\".\"title\", \"patrol_workorder\".\"description\", \"patrol_workorder\".\"status\", \"patrol_workorder\".\"priority\", \"patrol_workorder\".\"created_at\", \"patrol_workorder\".\"updated_at\", \"patrol_workorder\".\"closed_at\", \"patrol_workorder\".\"is_deleted\", \"patrol_workorder\".\"site_id\", \"patrol_workorder\".\"device_id\", \"patrol_workorder\".\"assignee_id\" FROM \"patrol_workorder\" ORDER BY \"patrol_workorder\".\"created_at\" DESC LIMIT 20",
-    "plan": "Limit  (cost=31835.23..31837.56 rows=20 width=148) (actual time=130.916..137.096 rows=20 loops=1)\n  Buffers: shared hit=15486 read=3220\n  ->  Gather Merge  (cost=31835.23..109618.36 rows=666666 width=148) (actual time=130.915..137.094 rows=20 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=15486 read=3220\n        ->  Sort  (cost=30835.20..31668.54 rows=333333 width=148) (actual time=115.702..115.703 rows=17 loops=3)\n              Sort Key: created_at DESC\n              Sort Method: top-N heapsort  Memory: 34kB\n              Buffers: shared hit=15486 read=3220\n              Worker 0:  Sort Method: top-N heapsort  Memory: 33kB\n              Worker 1:  Sort Method: top-N heapsort  Memory: 33kB\n              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..21965.33 rows=333333 width=148) (actual time=0.296..62.223 rows=266667 loops=3)\n                    Buffers: shared hit=15412 read=3220\nPlanning Time: 0.056 ms\nExecution Time: 137.114 ms"
+    "plan": "Limit  (cost=24179.42..24181.75 rows=20 width=479) (actual time=180.303..186.774 rows=20 loops=1)\n  Buffers: shared hit=16210 read=2496 written=32\n  ->  Gather Merge  (cost=24179.42..53164.48 rows=248426 width=479) (actual time=180.302..186.771 rows=20 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=16210 read=2496 written=32\n        ->  Sort  (cost=23179.40..23489.93 rows=124213 width=479) (actual time=129.713..129.715 rows=16 loops=3)\n              Sort Key: created_at DESC\n              Sort Method: top-N heapsort  Memory: 34kB\n              Buffers: shared hit=16210 read=2496 written=32\n              Worker 0:  Sort Method: top-N heapsort  Memory: 33kB\n              Worker 1:  Sort Method: top-N heapsort  Memory: 33kB\n              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..19874.13 rows=124213 width=479) (actual time=0.054..68.426 rows=266667 loops=3)\n                    Buffers: shared hit=16136 read=2496 written=32\nPlanning Time: 0.055 ms\nExecution Time: 186.789 ms",
+    "query_counts": [
+      79,
+      79,
+      79
+    ],
+    "samples_ms": [
+      212.97,
+      286.32,
+      259.83
+    ],
+    "median_ms": 259.83,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": false
   },
   "list_api": {
     "status": 200,
     "queries": 80,
-    "elapsed_ms": 318.66,
+    "elapsed_ms": 185.88,
     "rows_sql": "SELECT \"patrol_workorder\".\"id\", \"patrol_workorder\".\"title\", \"patrol_workorder\".\"description\", \"patrol_workorder\".\"status\", \"patrol_workorder\".\"priority\", \"patrol_workorder\".\"created_at\", \"patrol_workorder\".\"updated_at\", \"patrol_workorder\".\"closed_at\", \"patrol_workorder\".\"is_deleted\", \"patrol_workorder\".\"site_id\", \"patrol_workorder\".\"device_id\", \"patrol_workorder\".\"assignee_id\" FROM \"patrol_workorder\" WHERE (\"patrol_workorder\".\"site_id\" = %s AND \"patrol_workorder\".\"status\" = %s AND \"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s) ORDER BY \"patrol_workorder\".\"created_at\" DESC LIMIT 20",
-    "plan": "Limit  (cost=20895.58..20895.63 rows=20 width=148) (actual time=68.884..68.887 rows=20 loops=1)\n  Buffers: shared hit=5345 read=13318\n  ->  Sort  (cost=20895.58..20919.81 rows=9693 width=148) (actual time=68.883..68.884 rows=20 loops=1)\n        Sort Key: created_at DESC\n        Sort Method: top-N heapsort  Memory: 34kB\n        Buffers: shared hit=5345 read=13318\n        ->  Bitmap Heap Scan on patrol_workorder  (cost=703.25..20637.65 rows=9693 width=148) (actual time=4.348..66.864 rows=9916 loops=1)\n              Recheck Cond: (site_id = 3)\n              Filter: ((created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = 'done'::text))\n              Rows Removed by Filter: 56751\n              Heap Blocks: exact=18608\n              Buffers: shared hit=5345 read=13318\n              ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..700.82 rows=65120 width=0) (actual time=2.440..2.440 rows=66667 loops=1)\n                    Index Cond: (site_id = 3)\n                    Buffers: shared hit=55\nPlanning Time: 0.099 ms\nExecution Time: 68.971 ms"
+    "plan": "Limit  (cost=4599.95..4599.96 rows=1 width=479) (actual time=72.694..72.697 rows=20 loops=1)\n  Buffers: shared hit=4979 read=13684\n  ->  Sort  (cost=4599.95..4599.96 rows=1 width=479) (actual time=72.693..72.695 rows=20 loops=1)\n        Sort Key: created_at DESC\n        Sort Method: top-N heapsort  Memory: 34kB\n        Buffers: shared hit=4979 read=13684\n        ->  Bitmap Heap Scan on patrol_workorder  (cost=27.61..4599.94 rows=1 width=479) (actual time=4.674..70.680 rows=9916 loops=1)\n              Recheck Cond: (site_id = 3)\n              Filter: ((created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = 'done'::text))\n              Rows Removed by Filter: 56751\n              Heap Blocks: exact=18608\n              Buffers: shared hit=4979 read=13684\n              ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=2.772..2.772 rows=66667 loops=1)\n                    Index Cond: (site_id = 3)\n                    Buffers: shared read=55\nPlanning Time: 0.090 ms\nExecution Time: 72.793 ms",
+    "query_counts": [
+      80,
+      80,
+      80
+    ],
+    "samples_ms": [
+      187.56,
+      185.88,
+      182.52
+    ],
+    "median_ms": 185.88,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": false,
+    "params": {
+      "site": 3,
+      "status": "done",
+      "date_from": "2025-01-01",
+      "date_to": "2025-03-31",
+      "page_size": 20
+    },
+    "count": 9916,
+    "result_ids": [
+      671067,
+      576087,
+      509967,
+      355623,
+      24531,
+      146919,
+      488175,
+      393591,
+      145287,
+      299091,
+      670587,
+      207639,
+      443211,
+      202239,
+      419811,
+      372747,
+      453279,
+      769287,
+      597003,
+      137979
+    ],
+    "body": {
+      "count": 9916,
+      "results": [
+        {
+          "id": 671067,
+          "title": "工单671067 温度复测",
+          "status": "done",
+          "priority": 2,
+          "created_at": "2025-03-31T23:51:56+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 411,
+            "code": "DEV-00411",
+            "name": "电梯 0411"
+          },
+          "assignee": {
+            "id": 27,
+            "name": "巡检员027"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 576087,
+          "title": "工单576087 温度复测",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T23:44:16+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3723,
+            "code": "DEV-03723",
+            "name": "电梯 3723"
+          },
+          "assignee": {
+            "id": 147,
+            "name": "巡检员147"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 509967,
+          "title": "工单509967 绝缘检测",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T23:36:46+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 2115,
+            "code": "DEV-02115",
+            "name": "电梯 2115"
+          },
+          "assignee": {
+            "id": 159,
+            "name": "巡检员159"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 355623,
+          "title": "工单355623 润滑保养",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T23:22:40+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 2175,
+            "code": "DEV-02175",
+            "name": "照明回路 2175"
+          },
+          "assignee": {
+            "id": 111,
+            "name": "巡检员111"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 24531,
+          "title": "工单024531 紧固检查",
+          "status": "done",
+          "priority": 2,
+          "created_at": "2025-03-31T22:25:59+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4035,
+            "code": "DEV-04035",
+            "name": "电梯 4035"
+          },
+          "assignee": {
+            "id": 27,
+            "name": "巡检员027"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 146919,
+          "title": "工单146919 例行巡检",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T22:02:25+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 327,
+            "code": "DEV-00327",
+            "name": "照明回路 0327"
+          },
+          "assignee": {
+            "id": 123,
+            "name": "巡检员123"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 488175,
+          "title": "工单488175 滤网清洁",
+          "status": "done",
+          "priority": 1,
+          "created_at": "2025-03-31T22:01:59+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4587,
+            "code": "DEV-04587",
+            "name": "电梯 4587"
+          },
+          "assignee": {
+            "id": 171,
+            "name": "巡检员171"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 393591,
+          "title": "工单393591 例行巡检",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T21:48:21+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3291,
+            "code": "DEV-03291",
+            "name": "电梯 3291"
+          },
+          "assignee": {
+            "id": 63,
+            "name": "巡检员063"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 145287,
+          "title": "工单145287 绝缘检测",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T21:43:59+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 1275,
+            "code": "DEV-01275",
+            "name": "电梯 1275"
+          },
+          "assignee": {
+            "id": 111,
+            "name": "巡检员111"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 299091,
+          "title": "工单299091 滤网清洁",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T21:28:47+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 1731,
+            "code": "DEV-01731",
+            "name": "电梯 1731"
+          },
+          "assignee": null,
+          "photo_count": 2
+        },
+        {
+          "id": 670587,
+          "title": "工单670587 润滑保养",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T21:14:04+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3495,
+            "code": "DEV-03495",
+            "name": "照明回路 3495"
+          },
+          "assignee": {
+            "id": 159,
+            "name": "巡检员159"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 207639,
+          "title": "工单207639 漏水排查",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T21:09:20+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4731,
+            "code": "DEV-04731",
+            "name": "电梯 4731"
+          },
+          "assignee": {
+            "id": 63,
+            "name": "巡检员063"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 443211,
+          "title": "工单443211 绝缘检测",
+          "status": "done",
+          "priority": 1,
+          "created_at": "2025-03-31T20:58:24+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 1491,
+            "code": "DEV-01491",
+            "name": "电梯 1491"
+          },
+          "assignee": {
+            "id": 183,
+            "name": "巡检员183"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 202239,
+          "title": "工单202239 温度复测",
+          "status": "done",
+          "priority": 2,
+          "created_at": "2025-03-31T20:55:08+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4899,
+            "code": "DEV-04899",
+            "name": "电梯 4899"
+          },
+          "assignee": {
+            "id": 75,
+            "name": "巡检员075"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 419811,
+          "title": "工单419811 紧固检查",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T20:32:05+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3555,
+            "code": "DEV-03555",
+            "name": "电梯 3555"
+          },
+          "assignee": {
+            "id": 123,
+            "name": "巡检员123"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 372747,
+          "title": "工单372747 温度复测",
+          "status": "done",
+          "priority": 1,
+          "created_at": "2025-03-31T20:11:32+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 315,
+            "code": "DEV-00315",
+            "name": "电梯 0315"
+          },
+          "assignee": {
+            "id": 51,
+            "name": "巡检员051"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 453279,
+          "title": "工单453279 温度复测",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T20:07:30+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4287,
+            "code": "DEV-04287",
+            "name": "照明回路 4287"
+          },
+          "assignee": null,
+          "photo_count": 1
+        },
+        {
+          "id": 769287,
+          "title": "工单769287 异响排查",
+          "status": "done",
+          "priority": 2,
+          "created_at": "2025-03-31T19:47:21+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 975,
+            "code": "DEV-00975",
+            "name": "照明回路 0975"
+          },
+          "assignee": {
+            "id": 51,
+            "name": "巡检员051"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 597003,
+          "title": "工单597003 漏水排查",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T19:22:22+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 1035,
+            "code": "DEV-01035",
+            "name": "电梯 1035"
+          },
+          "assignee": {
+            "id": 51,
+            "name": "巡检员051"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 137979,
+          "title": "工单137979 漏水排查",
+          "status": "done",
+          "priority": 1,
+          "created_at": "2025-03-31T19:13:19+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3999,
+            "code": "DEV-03999",
+            "name": "照明回路 3999"
+          },
+          "assignee": {
+            "id": 171,
+            "name": "巡检员171"
+          },
+          "photo_count": 2
+        }
+      ],
+      "page": 1,
+      "page_size": 20,
+      "next_page": 2,
+      "previous_page": null
+    }
   },
   "pending": {
     "status": 200,
     "queries": 80,
-    "elapsed_ms": 163.32,
+    "elapsed_ms": 246.54,
     "rows_sql": "SELECT \"patrol_workorder\".\"id\", \"patrol_workorder\".\"title\", \"patrol_workorder\".\"description\", \"patrol_workorder\".\"status\", \"patrol_workorder\".\"priority\", \"patrol_workorder\".\"created_at\", \"patrol_workorder\".\"updated_at\", \"patrol_workorder\".\"closed_at\", \"patrol_workorder\".\"is_deleted\", \"patrol_workorder\".\"site_id\", \"patrol_workorder\".\"device_id\", \"patrol_workorder\".\"assignee_id\" FROM \"patrol_workorder\" WHERE (\"patrol_workorder\".\"status\" = %s AND \"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s) ORDER BY \"patrol_workorder\".\"created_at\" DESC LIMIT 20",
-    "plan": "Limit  (cost=25897.87..25900.20 rows=20 width=148) (actual time=62.141..67.927 rows=20 loops=1)\n  Buffers: shared hit=16200 read=2506\n  ->  Gather Merge  (cost=25897.87..29690.74 rows=32508 width=148) (actual time=62.140..67.924 rows=20 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=16200 read=2506\n        ->  Sort  (cost=24897.85..24938.48 rows=16254 width=148) (actual time=47.715..47.716 rows=17 loops=3)\n              Sort Key: created_at DESC\n              Sort Method: top-N heapsort  Memory: 33kB\n              Buffers: shared hit=16200 read=2506\n              Worker 0:  Sort Method: top-N heapsort  Memory: 33kB\n              Worker 1:  Sort Method: top-N heapsort  Memory: 32kB\n              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..24465.33 rows=16254 width=148) (actual time=0.016..44.369 rows=13281 loops=3)\n                    Filter: ((created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = 'pending'::text))\n                    Rows Removed by Filter: 253386\n                    Buffers: shared hit=16126 read=2506\nPlanning Time: 0.059 ms\nExecution Time: 67.942 ms"
+    "plan": "Limit  (cost=21805.78..21806.48 rows=6 width=479) (actual time=65.098..70.541 rows=20 loops=1)\n  Buffers: shared hit=16179 read=2527 written=39\n  ->  Gather Merge  (cost=21805.78..21806.48 rows=6 width=479) (actual time=65.097..70.539 rows=20 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=16179 read=2527 written=39\n        ->  Sort  (cost=20805.76..20805.76 rows=3 width=479) (actual time=49.823..49.824 rows=18 loops=3)\n              Sort Key: created_at DESC\n              Sort Method: top-N heapsort  Memory: 33kB\n              Buffers: shared hit=16179 read=2527 written=39\n              Worker 0:  Sort Method: top-N heapsort  Memory: 33kB\n              Worker 1:  Sort Method: top-N heapsort  Memory: 34kB\n              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..20805.73 rows=3 width=479) (actual time=0.173..46.468 rows=13281 loops=3)\n                    Filter: ((created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = 'pending'::text))\n                    Rows Removed by Filter: 253386\n                    Buffers: shared hit=16105 read=2527 written=39\nPlanning Time: 0.056 ms\nExecution Time: 70.557 ms",
+    "query_counts": [
+      80,
+      80,
+      80
+    ],
+    "samples_ms": [
+      246.54,
+      253.48,
+      175.96
+    ],
+    "median_ms": 246.54,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": false
   },
   "deep": {
     "status": 200,
     "queries": 81,
-    "elapsed_ms": 396.54,
+    "elapsed_ms": 1488.41,
     "rows_sql": "SELECT \"patrol_workorder\".\"id\", \"patrol_workorder\".\"title\", \"patrol_workorder\".\"description\", \"patrol_workorder\".\"status\", \"patrol_workorder\".\"priority\", \"patrol_workorder\".\"created_at\", \"patrol_workorder\".\"updated_at\", \"patrol_workorder\".\"closed_at\", \"patrol_workorder\".\"is_deleted\", \"patrol_workorder\".\"site_id\", \"patrol_workorder\".\"device_id\", \"patrol_workorder\".\"assignee_id\" FROM \"patrol_workorder\" ORDER BY \"patrol_workorder\".\"created_at\" DESC LIMIT 20 OFFSET 50000",
-    "plan": "Limit  (cost=84443.74..84446.08 rows=20 width=148) (actual time=369.219..384.930 rows=20 loops=1)\n  Buffers: shared hit=15595 read=3111, temp read=15973 written=30781\n  ->  Gather Merge  (cost=78610.00..156393.13 rows=666666 width=148) (actual time=357.399..383.637 rows=50020 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=15595 read=3111, temp read=15973 written=30781\n        ->  Sort  (cost=77609.98..78443.31 rows=333333 width=148) (actual time=260.867..263.684 rows=16884 loops=3)\n              Sort Key: created_at DESC\n              Sort Method: external merge  Disk: 63800kB\n              Buffers: shared hit=15595 read=3111, temp read=15973 written=30781\n              Worker 0:  Sort Method: external merge  Disk: 48256kB\n              Worker 1:  Sort Method: external merge  Disk: 21816kB\n              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..21965.33 rows=333333 width=148) (actual time=0.012..63.046 rows=266667 loops=3)\n                    Buffers: shared hit=15521 read=3111\nPlanning Time: 0.047 ms\nExecution Time: 393.918 ms",
+    "plan": "Limit  (cost=63968.34..63970.68 rows=20 width=479) (actual time=891.072..1787.721 rows=20 loops=1)\n  Buffers: shared hit=16143 read=2563, temp read=18945 written=33502\n  ->  Gather Merge  (cost=58134.60..87119.66 rows=248426 width=479) (actual time=878.754..1786.369 rows=50020 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=16143 read=2563, temp read=18945 written=33502\n        ->  Sort  (cost=57134.58..57445.11 rows=124213 width=479) (actual time=861.345..864.587 rows=16880 loops=3)\n              Sort Key: created_at DESC\n              Sort Method: external merge  Disk: 49624kB\n              Buffers: shared hit=16143 read=2563, temp read=18945 written=33502\n              Worker 0:  Sort Method: external merge  Disk: 42920kB\n              Worker 1:  Sort Method: external merge  Disk: 41304kB\n              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..19874.13 rows=124213 width=479) (actual time=0.016..68.170 rows=266667 loops=3)\n                    Buffers: shared hit=16069 read=2563\nPlanning Time: 0.051 ms\nExecution Time: 1798.078 ms",
+    "query_counts": [
+      81,
+      81,
+      81
+    ],
+    "samples_ms": [
+      521.19,
+      1488.41,
+      1534.19
+    ],
+    "median_ms": 1488.41,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": true,
     "params": {
       "page": 2501,
       "page_size": 20
-    },
-    "offset_in_sql": true
+    }
   },
   "dashboard": {
     "status": 200,
     "queries": 4,
-    "elapsed_ms": 292.05,
-    "sql": [
-      "SELECT COUNT(*) AS \"__count\" FROM \"patrol_workorder\" WHERE (\"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s AND NOT \"patrol_workorder\".\"is_deleted\" AND \"patrol_workorder\".\"site_id\" = %s)",
-      "SELECT COUNT(*) AS \"__count\" FROM \"patrol_workorder\" WHERE (\"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s AND NOT \"patrol_workorder\".\"is_deleted\" AND \"patrol_workorder\".\"site_id\" = %s AND \"patrol_workorder\".\"status\" = %s)",
-      "SELECT COUNT(*) AS \"__count\" FROM \"patrol_workorder\" WHERE (\"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s AND NOT \"patrol_workorder\".\"is_deleted\" AND \"patrol_workorder\".\"site_id\" = %s AND \"patrol_workorder\".\"status\" IN (%s, %s))",
-      "SELECT COUNT(*) AS \"__count\" FROM \"patrol_photo\" WHERE \"patrol_photo\".\"work_order_id\" IN (SELECT U0.\"id\" FROM \"patrol_workorder\" U0 WHERE (U0.\"created_at\" >= %s AND U0.\"created_at\" < %s AND NOT U0.\"is_deleted\" AND U0.\"site_id\" = %s))"
+    "elapsed_ms": 1121.81,
+    "rows_sql": null,
+    "query_counts": [
+      4,
+      4,
+      4
     ],
-    "touches_workorder": true,
-    "plans": [
-      "Aggregate  (cost=20565.78..20565.79 rows=1 width=8) (actual time=83.261..83.262 rows=1 loops=1)\n  Buffers: shared read=18663\n  ->  Bitmap Heap Scan on patrol_workorder  (cost=731.08..20551.21 rows=5829 width=0) (actual time=4.452..82.904 rows=5611 loops=1)\n        Recheck Cond: (site_id = 1)\n        Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone))\n        Rows Removed by Filter: 61056\n        Heap Blocks: exact=18608\n        Buffers: shared read=18663\n        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..729.62 rows=67893 width=0) (actual time=2.537..2.538 rows=66667 loops=1)\n              Index Cond: (site_id = 1)\n              Buffers: shared read=55\nPlanning Time: 0.078 ms\nExecution Time: 83.370 ms",
-      "Aggregate  (cost=20729.12..20729.13 rows=1 width=8) (actual time=80.047..80.047 rows=1 loops=1)\n  Buffers: shared read=18663\n  ->  Bitmap Heap Scan on patrol_workorder  (cost=730.50..20720.36 rows=3505 width=0) (actual time=4.368..79.809 rows=3342 loops=1)\n        Recheck Cond: (site_id = 1)\n        Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = 'done'::text))\n        Rows Removed by Filter: 63325\n        Heap Blocks: exact=18608\n        Buffers: shared read=18663\n        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..729.62 rows=67893 width=0) (actual time=2.466..2.467 rows=66667 loops=1)\n              Index Cond: (site_id = 1)\n              Buffers: shared read=55\nPlanning Time: 0.080 ms\nExecution Time: 80.124 ms",
-      "Aggregate  (cost=20725.07..20725.08 rows=1 width=8) (actual time=79.520..79.520 rows=1 loops=1)\n  Buffers: shared read=18663\n  ->  Bitmap Heap Scan on patrol_workorder  (cost=730.13..20719.99 rows=2030 width=0) (actual time=4.367..79.363 rows=1989 loops=1)\n        Recheck Cond: (site_id = 1)\n        Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = ANY ('{pending,in_progress}'::text[])))\n        Rows Removed by Filter: 64678\n        Heap Blocks: exact=18608\n        Buffers: shared read=18663\n        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..729.62 rows=67893 width=0) (actual time=2.442..2.442 rows=66667 loops=1)\n              Index Cond: (site_id = 1)\n              Buffers: shared read=55\nPlanning Time: 0.080 ms\nExecution Time: 79.625 ms",
-      "Finalize Aggregate  (cost=27249.22..27249.23 rows=1 width=8) (actual time=137.306..140.564 rows=1 loops=1)\n  Buffers: shared hit=13878 read=21621\n  ->  Gather  (cost=27249.00..27249.21 rows=2 width=8) (actual time=108.968..140.559 rows=3 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=13878 read=21621\n        ->  Partial Aggregate  (cost=26249.00..26249.01 rows=1 width=8) (actual time=59.372..59.372 rows=1 loops=3)\n              Buffers: shared hit=13878 read=21621\n              ->  Nested Loop  (cost=731.51..26239.89 rows=3643 width=0) (actual time=2.383..59.104 rows=2804 loops=3)\n                    Buffers: shared hit=13878 read=21621\n                    ->  Parallel Bitmap Heap Scan on patrol_workorder u0  (cost=731.08..19858.13 rows=2429 width=8) (actual time=2.213..47.964 rows=1870 loops=3)\n                          Recheck Cond: (site_id = 1)\n                          Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone))\n                          Rows Removed by Filter: 20352\n                          Heap Blocks: exact=13222\n                          Buffers: shared read=18663\n                          ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..729.62 rows=67893 width=0) (actual time=3.798..3.798 rows=66667 loops=1)\n                                Index Cond: (site_id = 1)\n                                Buffers: shared read=55\n                    ->  Index Only Scan using patrol_photo_work_order_id_def95bb2 on patrol_photo  (cost=0.43..2.61 rows=2 width=8) (actual time=0.005..0.006 rows=1 loops=5611)\n                          Index Cond: (work_order_id = u0.id)\n                          Heap Fetches: 0\n                          Buffers: shared hit=13878 read=2958\nPlanning:\n  Buffers: shared hit=4 read=12\nPlanning Time: 0.260 ms\nExecution Time: 140.593 ms"
+    "samples_ms": [
+      606.85,
+      1121.81,
+      1189.22
     ],
+    "median_ms": 1121.81,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": false,
+    "params": {
+      "start": "2025-01-01",
+      "end": "2025-01-31",
+      "site": 1
+    },
     "body": {
       "start": "2025-01-01",
       "end": "2025-01-31",
@@ -65,15 +593,56 @@
         "photos": 8412,
         "completion_rate": 0.5956
       }
-    }
+    },
+    "plans": [
+      "Aggregate  (cost=4596.23..4596.24 rows=1 width=8) (actual time=89.141..89.141 rows=1 loops=1)\n  Buffers: shared read=18663\n  ->  Bitmap Heap Scan on patrol_workorder  (cost=27.61..4596.22 rows=4 width=0) (actual time=4.565..88.799 rows=5611 loops=1)\n        Recheck Cond: (site_id = 1)\n        Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone))\n        Rows Removed by Filter: 61056\n        Heap Blocks: exact=18608\n        Buffers: shared read=18663\n        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=2.660..2.660 rows=66667 loops=1)\n              Index Cond: (site_id = 1)\n              Buffers: shared read=55\nPlanning Time: 0.083 ms\nExecution Time: 89.221 ms",
+      "Aggregate  (cost=4599.95..4599.96 rows=1 width=8) (actual time=97.380..97.380 rows=1 loops=1)\n  Buffers: shared read=18663\n  ->  Bitmap Heap Scan on patrol_workorder  (cost=27.61..4599.94 rows=1 width=0) (actual time=4.330..97.092 rows=3342 loops=1)\n        Recheck Cond: (site_id = 1)\n        Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = 'done'::text))\n        Rows Removed by Filter: 63325\n        Heap Blocks: exact=18608\n        Buffers: shared read=18663\n        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=2.403..2.404 rows=66667 loops=1)\n              Index Cond: (site_id = 1)\n              Buffers: shared read=55\nPlanning Time: 0.077 ms\nExecution Time: 97.471 ms",
+      "Aggregate  (cost=4599.95..4599.96 rows=1 width=8) (actual time=104.873..104.874 rows=1 loops=1)\n  Buffers: shared read=18663\n  ->  Bitmap Heap Scan on patrol_workorder  (cost=27.61..4599.94 rows=1 width=0) (actual time=5.503..104.651 rows=1989 loops=1)\n        Recheck Cond: (site_id = 1)\n        Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = ANY ('{pending,in_progress}'::text[])))\n        Rows Removed by Filter: 64678\n        Heap Blocks: exact=18608\n        Buffers: shared read=18663\n        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=2.892..2.892 rows=66667 loops=1)\n              Index Cond: (site_id = 1)\n              Buffers: shared read=55\nPlanning Time: 0.102 ms\nExecution Time: 105.056 ms",
+      "Finalize Aggregate  (cost=12698.24..12698.25 rows=1 width=8) (actual time=161.143..272.155 rows=1 loops=1)\n  Buffers: shared hit=15362 read=28547\n  ->  Gather  (cost=12698.13..12698.24 rows=1 width=8) (actual time=160.922..272.148 rows=2 loops=1)\n        Workers Planned: 1\n        Workers Launched: 1\n        Buffers: shared hit=15362 read=28547\n        ->  Partial Aggregate  (cost=11698.13..11698.14 rows=1 width=8) (actual time=141.112..141.113 rows=1 loops=2)\n              Buffers: shared hit=15362 read=28547\n              ->  Nested Loop  (cost=105.82..11698.13 rows=2 width=0) (actual time=3.398..140.551 rows=4206 loops=2)\n                    Buffers: shared hit=15362 read=28547\n                    ->  Parallel Bitmap Heap Scan on patrol_workorder u0  (cost=27.61..4585.47 rows=2 width=8) (actual time=3.008..81.285 rows=2806 loops=2)\n                          Recheck Cond: (site_id = 1)\n                          Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone))\n                          Rows Removed by Filter: 30528\n                          Heap Blocks: exact=11834\n                          Buffers: shared read=18663\n                          ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=3.521..3.522 rows=66667 loops=1)\n                                Index Cond: (site_id = 1)\n                                Buffers: shared read=55\n                    ->  Bitmap Heap Scan on patrol_photo  (cost=78.22..3543.69 rows=1264 width=8) (actual time=0.014..0.017 rows=1 loops=5611)\n                          Recheck Cond: (work_order_id = u0.id)\n                          Heap Blocks: exact=5499\n                          Buffers: shared hit=15362 read=9884\n                          ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.007..0.007 rows=1 loops=5611)\n                                Index Cond: (work_order_id = u0.id)\n                                Buffers: shared hit=13879 read=2955\nPlanning Time: 0.183 ms\nExecution Time: 272.202 ms"
+    ],
+    "sql": [
+      "SELECT COUNT(*) AS \"__count\" FROM \"patrol_workorder\" WHERE (\"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s AND NOT \"patrol_workorder\".\"is_deleted\" AND \"patrol_workorder\".\"site_id\" = %s)",
+      "SELECT COUNT(*) AS \"__count\" FROM \"patrol_workorder\" WHERE (\"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s AND NOT \"patrol_workorder\".\"is_deleted\" AND \"patrol_workorder\".\"site_id\" = %s AND \"patrol_workorder\".\"status\" = %s)",
+      "SELECT COUNT(*) AS \"__count\" FROM \"patrol_workorder\" WHERE (\"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s AND NOT \"patrol_workorder\".\"is_deleted\" AND \"patrol_workorder\".\"site_id\" = %s AND \"patrol_workorder\".\"status\" IN (%s, %s))",
+      "SELECT COUNT(*) AS \"__count\" FROM \"patrol_photo\" WHERE \"patrol_photo\".\"work_order_id\" IN (SELECT U0.\"id\" FROM \"patrol_workorder\" U0 WHERE (U0.\"created_at\" >= %s AND U0.\"created_at\" < %s AND NOT U0.\"is_deleted\" AND U0.\"site_id\" = %s))"
+    ],
+    "touches_workorder": true
   },
   "export": {
     "expected_rows": 200402,
-    "memory_rows": 200402,
-    "memory_peak_mib": 494.72,
-    "memory_streaming": false,
-    "time_rows": 200402,
-    "time_elapsed_s": 10.31,
-    "time_streaming": false
+    "samples": 3,
+    "warmup": 1,
+    "memory_samples_mib": [
+      494.7,
+      494.7,
+      494.7
+    ],
+    "memory_max_mib": 494.7,
+    "memory_rows": [
+      200402,
+      200402,
+      200402
+    ],
+    "memory_streaming": [
+      false,
+      false,
+      false
+    ],
+    "time_samples_s": [
+      11.316,
+      10.756,
+      9.304
+    ],
+    "time_median_s": 10.756,
+    "time_rows": [
+      200402,
+      200402,
+      200402
+    ],
+    "time_streaming": [
+      false,
+      false,
+      false
+    ]
   }
 }

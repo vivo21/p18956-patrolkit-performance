@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDED = {".git", ".venv", "__pycache__", ".pytest_cache"}
+BINARY_SUFFIXES = {".whl", ".png", ".jpg", ".jpeg", ".gif"}
 
 
 def read_api_key(path):
@@ -63,10 +64,16 @@ def main():
     password_hits = []
     old_password_hits = []
     encoding_hits = []
+    binary_files = []
     for path in files:
         raw = path.read_bytes()
-        decoded = raw.decode("utf-8", errors="ignore")
         relative = path.relative_to(ROOT).as_posix()
+        # Wheels/images are binary artifacts. Their bytes are covered by the
+        # manifest hashes, not by text forbidden-word/CR/BOM rules.
+        if path.suffix.lower() in BINARY_SUFFIXES or b"\x00" in raw[:8192]:
+            binary_files.append(relative)
+            continue
+        decoded = raw.decode("utf-8", errors="ignore")
         if forbidden_pattern.search(decoded):
             word_hits.append(relative)
         if api_key and api_key in decoded:
@@ -86,6 +93,8 @@ def main():
     lines = [
         "Content gate scan",
         f"files_scanned={len(files)}",
+        f"text_files_checked={len(files) - len(binary_files)}",
+        f"binary_files_skipped={len(binary_files)}",
         f"key_check={key_check}",
         f"forbidden_word_hits={len(word_hits)}",
         "exact_clawhunt_api_key_hits="
@@ -100,6 +109,7 @@ def main():
         "password_hits=" + str(password_hits),
         "old_password_hits=" + str(old_password_hits),
         "encoding_hits=" + str(encoding_hits),
+        "binary_skipped=" + str(sorted(binary_files)),
     ]
     (ROOT / "evidence" / "content-gate.txt").write_text(
         "\n".join(lines) + "\n", encoding="utf-8", newline="\n"

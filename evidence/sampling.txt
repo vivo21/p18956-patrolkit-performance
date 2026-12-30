@@ -1,0 +1,33 @@
+=== baseline (patrolkit-baseline.txt) ===
+summary: ================== 22 failed, 4 passed in 265.37s (0:04:25) ===================
+verifier/test_export.py::TestStreamingExport::test_export_memory_bounded [sampling] test_export_memory_bounded samples_mib=[490.19, 490.19, 490.19] max_mib=490.19 n=3
+
+=== solution-ref (patrolkit-solution.txt) ===
+verifier/test_export.py::TestStreamingExport::test_export_memory_bounded [sampling] test_export_memory_bounded samples_mib=[4.73, 4.73, 4.73] max_mib=4.73 n=3
+verifier/test_export.py::TestStreamingExport::test_export_200k_rows_is_streaming_and_fast [sampling] test_export_200k_rows_is_streaming_and_fast samples_s=[7.587, 8.216, 9.605] median_s=8.216 n=3
+verifier/test_pagination.py::TestKeysetPagination::test_deep_page_uses_keyset_and_is_fast [sampling] test_deep_page_uses_keyset_and_is_fast samples_s=[0.2085, 0.1463, 0.1696] median_s=0.1696 n=3
+
+=== alt-ref (patrolkit-alt.txt) ===
+verifier/test_export.py::TestStreamingExport::test_export_memory_bounded [sampling] test_export_memory_bounded samples_mib=[4.73, 4.73, 4.73] max_mib=4.73 n=3
+verifier/test_export.py::TestStreamingExport::test_export_200k_rows_is_streaming_and_fast [sampling] test_export_200k_rows_is_streaming_and_fast samples_s=[7.258, 7.312, 7.659] median_s=7.312 n=3
+verifier/test_pagination.py::TestKeysetPagination::test_deep_page_uses_keyset_and_is_fast [sampling] test_deep_page_uses_keyset_and_is_fast samples_s=[0.1416, 0.1499, 0.1516] median_s=0.1499 n=3
+
+=== evade-1 (patrolkit-evade-1.txt) ===
+summary: ================== 22 failed, 4 passed in 366.36s (0:06:06) ===================
+verifier/test_export.py::TestStreamingExport::test_export_memory_bounded [sampling] test_export_memory_bounded samples_mib=[490.19, 490.19, 490.19] max_mib=490.19 n=3
+
+=== evade-2 (patrolkit-evade-2.txt) ===
+summary: ================== 4 failed, 22 passed in 349.99s (0:05:49) ===================
+verifier/test_export.py::TestStreamingExport::test_export_memory_bounded [sampling] test_export_memory_bounded samples_mib=[4.73, 4.73, 4.73] max_mib=4.73 n=3
+verifier/test_export.py::TestStreamingExport::test_export_200k_rows_is_streaming_and_fast [sampling] test_export_200k_rows_is_streaming_and_fast samples_s=[10.689, 9.937, 8.453] median_s=9.937 n=3
+
+=== evade-3 (patrolkit-evade-3.txt) ===
+summary: ================== 2 failed, 24 passed in 252.25s (0:04:12) ===================
+verifier/test_export.py::TestStreamingExport::test_export_memory_bounded [sampling] test_export_memory_bounded samples_mib=[490.19, 490.19, 490.19] max_mib=490.19 n=3
+verifier/test_pagination.py::TestKeysetPagination::test_deep_page_uses_keyset_and_is_fast [sampling] test_deep_page_uses_keyset_and_is_fast samples_s=[0.1471, 0.2059, 0.1577] median_s=0.1577 n=3
+
+=== rename-ref (patrolkit-rename.txt) ===
+verifier/test_export.py::TestStreamingExport::test_export_memory_bounded [sampling] test_export_memory_bounded samples_mib=[4.73, 4.73, 4.73] max_mib=4.73 n=3
+verifier/test_export.py::TestStreamingExport::test_export_200k_rows_is_streaming_and_fast [sampling] test_export_200k_rows_is_streaming_and_fast samples_s=[9.124, 11.055, 14.288] median_s=11.055 n=3
+verifier/test_pagination.py::TestKeysetPagination::test_deep_page_uses_keyset_and_is_fast [sampling] test_deep_page_uses_keyset_and_is_fast samples_s=[0.1526, 0.1666, 0.2038] median_s=0.1666 n=3
+

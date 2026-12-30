@@ -1,53 +1,584 @@
 {
   "mode": "reference",
-  "branch": "solution-ref",
-  "database": "patrolkit_refdev",
+  "branch": "HEAD",
+  "database": "patrolkit_measure",
   "python": "3.13.18",
   "django": "5.1.15",
+  "sampling": {
+    "samples": 3,
+    "warmup": 1,
+    "timing": "median of fixed samples",
+    "memory": "maximum of fixed samples",
+    "cache": "patrol.cache.clear() before each sample when present",
+    "database": "800,000 work orders / 1,200,000 photos, SEED=20261227"
+  },
   "list": {
     "status": 200,
     "queries": 2,
-    "elapsed_ms": 103.99,
+    "elapsed_ms": 103.56,
     "rows_sql": "SELECT \"patrol_workorder\".\"id\", \"patrol_workorder\".\"title\", \"patrol_workorder\".\"description\", \"patrol_workorder\".\"status\", \"patrol_workorder\".\"priority\", \"patrol_workorder\".\"created_at\", \"patrol_workorder\".\"updated_at\", \"patrol_workorder\".\"closed_at\", \"patrol_workorder\".\"is_deleted\", \"patrol_workorder\".\"site_id\", \"patrol_workorder\".\"device_id\", \"patrol_workorder\".\"assignee_id\", COALESCE((SELECT COUNT(*) AS \"c\" FROM \"patrol_photo\" U0 WHERE U0.\"work_order_id\" = (\"patrol_workorder\".\"id\") GROUP BY U0.\"work_order_id\"), %s) AS \"photo_count\", \"patrol_site\".\"id\", \"patrol_site\".\"code\", \"patrol_site\".\"name\", \"patrol_site\".\"region\", \"patrol_device\".\"id\", \"patrol_device\".\"code\", \"patrol_device\".\"name\", \"patrol_device\".\"category\", \"patrol_device\".\"site_id\", \"patrol_inspector\".\"id\", \"patrol_inspector\".\"employee_no\", \"patrol_inspector\".\"name\", \"patrol_inspector\".\"site_id\" FROM \"patrol_workorder\" INNER JOIN \"patrol_site\" ON (\"patrol_workorder\".\"site_id\" = \"patrol_site\".\"id\") INNER JOIN \"patrol_device\" ON (\"patrol_workorder\".\"device_id\" = \"patrol_device\".\"id\") LEFT OUTER JOIN \"patrol_inspector\" ON (\"patrol_workorder\".\"assignee_id\" = \"patrol_inspector\".\"id\") WHERE NOT \"patrol_workorder\".\"is_deleted\" ORDER BY \"patrol_workorder\".\"created_at\" DESC, \"patrol_workorder\".\"id\" DESC LIMIT 21",
-    "plan": "Limit  (cost=1.03..183.44 rows=21 width=669) (actual time=0.093..0.239 rows=21 loops=1)\n  Buffers: shared hit=203\n  ->  Nested Loop Left Join  (cost=1.03..6730059.64 rows=774773 width=669) (actual time=0.092..0.237 rows=21 loops=1)\n        Buffers: shared hit=203\n        ->  Nested Loop  (cost=0.87..142574.32 rows=774773 width=623) (actual time=0.067..0.136 rows=21 loops=1)\n              Buffers: shared hit=105\n              ->  Nested Loop  (cost=0.58..121706.43 rows=774773 width=570) (actual time=0.017..0.045 rows=21 loops=1)\n                    Buffers: shared hit=42\n                    ->  Index Scan using patrol_wo_created_idx on patrol_workorder  (cost=0.42..102398.85 rows=774773 width=148) (actual time=0.007..0.019 rows=21 loops=1)\n                          Buffers: shared hit=24\n                    ->  Memoize  (cost=0.15..0.17 rows=1 width=422) (actual time=0.001..0.001 rows=1 loops=21)\n                          Cache Key: patrol_workorder.site_id\n                          Cache Mode: logical\n                          Hits: 12  Misses: 9  Evictions: 0  Overflows: 0  Memory Usage: 2kB\n                          Buffers: shared hit=18\n                          ->  Index Scan using patrol_site_pkey on patrol_site  (cost=0.14..0.16 rows=1 width=422) (actual time=0.001..0.001 rows=1 loops=9)\n                                Index Cond: (id = patrol_workorder.site_id)\n                                Buffers: shared hit=18\n              ->  Memoize  (cost=0.29..0.31 rows=1 width=53) (actual time=0.004..0.004 rows=1 loops=21)\n                    Cache Key: patrol_workorder.device_id\n                    Cache Mode: logical\n                    Hits: 0  Misses: 21  Evictions: 0  Overflows: 0  Memory Usage: 4kB\n                    Buffers: shared hit=63\n                    ->  Index Scan using patrol_device_pkey on patrol_device  (cost=0.28..0.30 rows=1 width=53) (actual time=0.002..0.002 rows=1 loops=21)\n                          Index Cond: (id = patrol_workorder.device_id)\n                          Buffers: shared hit=63\n        ->  Memoize  (cost=0.15..0.17 rows=1 width=38) (actual time=0.001..0.001 rows=1 loops=21)\n              Cache Key: patrol_workorder.assignee_id\n              Cache Mode: logical\n              Hits: 3  Misses: 18  Evictions: 0  Overflows: 0  Memory Usage: 3kB\n              Buffers: shared hit=34\n              ->  Index Scan using patrol_inspector_pkey on patrol_inspector  (cost=0.14..0.16 rows=1 width=38) (actual time=0.001..0.001 rows=1 loops=18)\n                    Index Cond: (id = patrol_workorder.assignee_id)\n                    Buffers: shared hit=34\n        SubPlan 1\n          ->  GroupAggregate  (cost=0.43..8.48 rows=1 width=16) (actual time=0.003..0.003 rows=1 loops=21)\n                Buffers: shared hit=64\n                ->  Index Only Scan using patrol_photo_work_order_id_def95bb2 on patrol_photo u0  (cost=0.43..8.46 rows=2 width=8) (actual time=0.002..0.003 rows=2 loops=21)\n                      Index Cond: (work_order_id = patrol_workorder.id)\n                      Heap Fetches: 0\n                      Buffers: shared hit=64\nPlanning:\n  Buffers: shared hit=27\nPlanning Time: 0.677 ms\nExecution Time: 0.311 ms"
+    "plan": "Limit  (cost=0.42..82539.96 rows=21 width=1631) (actual time=1.456..7.409 rows=21 loops=1)\n  Buffers: shared hit=176\n  ->  Nested Loop Left Join  (cost=0.42..585857808.42 rows=149056 width=1631) (actual time=1.456..7.405 rows=21 loops=1)\n        Join Filter: (patrol_workorder.assignee_id = patrol_inspector.id)\n        Rows Removed by Join Filter: 2342\n        Buffers: shared hit=176\n        ->  Nested Loop  (cost=0.42..2414960.10 rows=149056 width=1371) (actual time=1.371..6.731 rows=21 loops=1)\n              Join Filter: (patrol_device.id = patrol_workorder.device_id)\n              Rows Removed by Join Filter: 53301\n              Buffers: shared hit=79\n              ->  Nested Loop  (cost=0.42..485366.44 rows=149056 width=901) (actual time=0.031..0.090 rows=21 loops=1)\n                    Join Filter: (patrol_site.id = patrol_workorder.site_id)\n                    Rows Removed by Join Filter: 105\n                    Buffers: shared hit=25\n                    ->  Index Scan using patrol_wo_created_idx on patrol_workorder  (cost=0.42..84892.26 rows=149056 width=479) (actual time=0.012..0.039 rows=21 loops=1)\n                          Buffers: shared hit=24\n                    ->  Materialize  (cost=0.00..12.70 rows=180 width=422) (actual time=0.001..0.001 rows=6 loops=21)\n                          Buffers: shared hit=1\n                          ->  Seq Scan on patrol_site  (cost=0.00..11.80 rows=180 width=422) (actual time=0.014..0.015 rows=12 loops=1)\n                                Buffers: shared hit=1\n              ->  Materialize  (cost=0.00..66.96 rows=864 width=470) (actual time=0.001..0.143 rows=2539 loops=21)\n                    Buffers: shared hit=54\n                    ->  Seq Scan on patrol_device  (cost=0.00..62.64 rows=864 width=470) (actual time=0.010..0.396 rows=4951 loops=1)\n                          Buffers: shared hit=54\n        ->  Materialize  (cost=0.00..14.35 rows=290 width=252) (actual time=0.001..0.006 rows=112 loops=21)\n              Buffers: shared hit=2\n              ->  Seq Scan on patrol_inspector  (cost=0.00..12.90 rows=290 width=252) (actual time=0.013..0.026 rows=200 loops=1)\n                    Buffers: shared hit=2\n        SubPlan 1\n          ->  GroupAggregate  (cost=78.22..3909.92 rows=1 width=16) (actual time=0.017..0.017 rows=1 loops=21)\n                Buffers: shared hit=95\n                ->  Bitmap Heap Scan on patrol_photo u0  (cost=78.22..3906.75 rows=1264 width=8) (actual time=0.009..0.010 rows=2 loops=21)\n                      Recheck Cond: (work_order_id = patrol_workorder.id)\n                      Heap Blocks: exact=32\n                      Buffers: shared hit=95\n                      ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.006..0.006 rows=2 loops=21)\n                            Index Cond: (work_order_id = patrol_workorder.id)\n                            Buffers: shared hit=63\nPlanning Time: 0.838 ms\nExecution Time: 7.612 ms",
+    "query_counts": [
+      2,
+      2,
+      2
+    ],
+    "samples_ms": [
+      150.65,
+      103.56,
+      103.19
+    ],
+    "median_ms": 103.56,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": false
   },
   "list_api": {
     "status": 200,
     "queries": 2,
-    "elapsed_ms": 93.96,
+    "elapsed_ms": 11.4,
     "rows_sql": "SELECT \"patrol_workorder\".\"id\", \"patrol_workorder\".\"title\", \"patrol_workorder\".\"description\", \"patrol_workorder\".\"status\", \"patrol_workorder\".\"priority\", \"patrol_workorder\".\"created_at\", \"patrol_workorder\".\"updated_at\", \"patrol_workorder\".\"closed_at\", \"patrol_workorder\".\"is_deleted\", \"patrol_workorder\".\"site_id\", \"patrol_workorder\".\"device_id\", \"patrol_workorder\".\"assignee_id\", COALESCE((SELECT COUNT(*) AS \"c\" FROM \"patrol_photo\" U0 WHERE U0.\"work_order_id\" = (\"patrol_workorder\".\"id\") GROUP BY U0.\"work_order_id\"), %s) AS \"photo_count\", \"patrol_site\".\"id\", \"patrol_site\".\"code\", \"patrol_site\".\"name\", \"patrol_site\".\"region\", \"patrol_device\".\"id\", \"patrol_device\".\"code\", \"patrol_device\".\"name\", \"patrol_device\".\"category\", \"patrol_device\".\"site_id\", \"patrol_inspector\".\"id\", \"patrol_inspector\".\"employee_no\", \"patrol_inspector\".\"name\", \"patrol_inspector\".\"site_id\" FROM \"patrol_workorder\" INNER JOIN \"patrol_site\" ON (\"patrol_workorder\".\"site_id\" = \"patrol_site\".\"id\") INNER JOIN \"patrol_device\" ON (\"patrol_workorder\".\"device_id\" = \"patrol_device\".\"id\") LEFT OUTER JOIN \"patrol_inspector\" ON (\"patrol_workorder\".\"assignee_id\" = \"patrol_inspector\".\"id\") WHERE (NOT \"patrol_workorder\".\"is_deleted\" AND \"patrol_workorder\".\"site_id\" = %s AND \"patrol_workorder\".\"status\" = %s AND \"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s) ORDER BY \"patrol_workorder\".\"created_at\" DESC, \"patrol_workorder\".\"id\" DESC LIMIT 21",
-    "plan": "Limit  (cost=1.02..251.56 rows=21 width=669) (actual time=0.101..0.240 rows=21 loops=1)\n  Buffers: shared hit=173\n  ->  Nested Loop Left Join  (cost=1.02..112243.23 rows=9408 width=669) (actual time=0.101..0.239 rows=21 loops=1)\n        Buffers: shared hit=173\n        ->  Nested Loop  (cost=0.86..32219.40 rows=9408 width=623) (actual time=0.082..0.147 rows=21 loops=1)\n              Buffers: shared hit=89\n              ->  Nested Loop  (cost=0.57..30584.58 rows=9408 width=570) (actual time=0.025..0.045 rows=21 loops=1)\n                    Buffers: shared hit=26\n                    ->  Index Scan using patrol_wo_site_status_created_idx on patrol_workorder  (cost=0.42..30458.82 rows=9408 width=148) (actual time=0.017..0.029 rows=21 loops=1)\n                          Index Cond: ((site_id = 3) AND ((status)::text = 'done'::text) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone))\n                          Buffers: shared hit=24\n                    ->  Materialize  (cost=0.14..8.17 rows=1 width=422) (actual time=0.000..0.000 rows=1 loops=21)\n                          Buffers: shared hit=2\n                          ->  Index Scan using patrol_site_pkey on patrol_site  (cost=0.14..8.16 rows=1 width=422) (actual time=0.004..0.005 rows=1 loops=1)\n                                Index Cond: (id = 3)\n                                Buffers: shared hit=2\n              ->  Memoize  (cost=0.29..0.34 rows=1 width=53) (actual time=0.004..0.005 rows=1 loops=21)\n                    Cache Key: patrol_workorder.device_id\n                    Cache Mode: logical\n                    Hits: 0  Misses: 21  Evictions: 0  Overflows: 0  Memory Usage: 4kB\n                    Buffers: shared hit=63\n                    ->  Index Scan using patrol_device_pkey on patrol_device  (cost=0.28..0.33 rows=1 width=53) (actual time=0.002..0.002 rows=1 loops=21)\n                          Index Cond: (id = patrol_workorder.device_id)\n                          Buffers: shared hit=63\n        ->  Memoize  (cost=0.15..0.17 rows=1 width=38) (actual time=0.001..0.001 rows=1 loops=21)\n              Cache Key: patrol_workorder.assignee_id\n              Cache Mode: logical\n              Hits: 10  Misses: 11  Evictions: 0  Overflows: 0  Memory Usage: 2kB\n              Buffers: shared hit=20\n              ->  Index Scan using patrol_inspector_pkey on patrol_inspector  (cost=0.14..0.16 rows=1 width=38) (actual time=0.001..0.001 rows=1 loops=11)\n                    Index Cond: (id = patrol_workorder.assignee_id)\n                    Buffers: shared hit=20\n        SubPlan 1\n          ->  GroupAggregate  (cost=0.43..8.48 rows=1 width=16) (actual time=0.003..0.003 rows=1 loops=21)\n                Buffers: shared hit=64\n                ->  Index Only Scan using patrol_photo_work_order_id_def95bb2 on patrol_photo u0  (cost=0.43..8.46 rows=2 width=8) (actual time=0.002..0.003 rows=1 loops=21)\n                      Index Cond: (work_order_id = patrol_workorder.id)\n                      Heap Fetches: 0\n                      Buffers: shared hit=64\nPlanning:\n  Buffers: shared hit=27\nPlanning Time: 0.488 ms\nExecution Time: 0.299 ms"
+    "plan": "Limit  (cost=0.84..3951.37 rows=1 width=1631) (actual time=0.054..0.485 rows=21 loops=1)\n  Buffers: shared hit=265\n  ->  Nested Loop Left Join  (cost=0.84..3951.37 rows=1 width=1631) (actual time=0.053..0.483 rows=21 loops=1)\n        Join Filter: (patrol_workorder.assignee_id = patrol_inspector.id)\n        Rows Removed by Join Filter: 2406\n        Buffers: shared hit=265\n        ->  Nested Loop  (cost=0.84..24.93 rows=1 width=1371) (actual time=0.029..0.093 rows=21 loops=1)\n              Buffers: shared hit=129\n              ->  Nested Loop  (cost=0.57..16.62 rows=1 width=901) (actual time=0.021..0.049 rows=21 loops=1)\n                    Buffers: shared hit=66\n                    ->  Index Scan using patrol_wo_site_status_created_idx on patrol_workorder  (cost=0.42..8.45 rows=1 width=479) (actual time=0.016..0.023 rows=21 loops=1)\n                          Index Cond: ((site_id = 3) AND ((status)::text = 'done'::text) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone))\n                          Buffers: shared hit=24\n                    ->  Index Scan using patrol_site_pkey on patrol_site  (cost=0.14..8.16 rows=1 width=422) (actual time=0.001..0.001 rows=1 loops=21)\n                          Index Cond: (id = 3)\n                          Buffers: shared hit=42\n              ->  Index Scan using patrol_device_pkey on patrol_device  (cost=0.28..8.29 rows=1 width=470) (actual time=0.002..0.002 rows=1 loops=21)\n                    Index Cond: (id = patrol_workorder.device_id)\n                    Buffers: shared hit=63\n        ->  Seq Scan on patrol_inspector  (cost=0.00..12.90 rows=290 width=252) (actual time=0.001..0.006 rows=115 loops=21)\n              Buffers: shared hit=42\n        SubPlan 1\n          ->  GroupAggregate  (cost=78.22..3909.92 rows=1 width=16) (actual time=0.006..0.006 rows=1 loops=21)\n                Buffers: shared hit=94\n                ->  Bitmap Heap Scan on patrol_photo u0  (cost=78.22..3906.75 rows=1264 width=8) (actual time=0.003..0.004 rows=1 loops=21)\n                      Recheck Cond: (work_order_id = patrol_workorder.id)\n                      Heap Blocks: exact=31\n                      Buffers: shared hit=94\n                      ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.002..0.002 rows=1 loops=21)\n                            Index Cond: (work_order_id = patrol_workorder.id)\n                            Buffers: shared hit=63\nPlanning Time: 0.523 ms\nExecution Time: 0.542 ms",
+    "query_counts": [
+      2,
+      2,
+      2
+    ],
+    "samples_ms": [
+      14.21,
+      11.27,
+      11.4
+    ],
+    "median_ms": 11.4,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": false,
+    "params": {
+      "site": 3,
+      "status": "done",
+      "date_from": "2025-01-01",
+      "date_to": "2025-03-31",
+      "page_size": 20
+    },
+    "count": 9644,
+    "result_ids": [
+      671067,
+      576087,
+      509967,
+      355623,
+      24531,
+      146919,
+      488175,
+      393591,
+      145287,
+      299091,
+      670587,
+      207639,
+      443211,
+      202239,
+      419811,
+      372747,
+      453279,
+      769287,
+      597003,
+      137979
+    ],
+    "body": {
+      "count": 9644,
+      "results": [
+        {
+          "id": 671067,
+          "title": "工单671067 温度复测",
+          "status": "done",
+          "priority": 2,
+          "created_at": "2025-03-31T23:51:56+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 411,
+            "code": "DEV-00411",
+            "name": "电梯 0411"
+          },
+          "assignee": {
+            "id": 27,
+            "name": "巡检员027"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 576087,
+          "title": "工单576087 温度复测",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T23:44:16+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3723,
+            "code": "DEV-03723",
+            "name": "电梯 3723"
+          },
+          "assignee": {
+            "id": 147,
+            "name": "巡检员147"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 509967,
+          "title": "工单509967 绝缘检测",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T23:36:46+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 2115,
+            "code": "DEV-02115",
+            "name": "电梯 2115"
+          },
+          "assignee": {
+            "id": 159,
+            "name": "巡检员159"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 355623,
+          "title": "工单355623 润滑保养",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T23:22:40+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 2175,
+            "code": "DEV-02175",
+            "name": "照明回路 2175"
+          },
+          "assignee": {
+            "id": 111,
+            "name": "巡检员111"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 24531,
+          "title": "工单024531 紧固检查",
+          "status": "done",
+          "priority": 2,
+          "created_at": "2025-03-31T22:25:59+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4035,
+            "code": "DEV-04035",
+            "name": "电梯 4035"
+          },
+          "assignee": {
+            "id": 27,
+            "name": "巡检员027"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 146919,
+          "title": "工单146919 例行巡检",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T22:02:25+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 327,
+            "code": "DEV-00327",
+            "name": "照明回路 0327"
+          },
+          "assignee": {
+            "id": 123,
+            "name": "巡检员123"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 488175,
+          "title": "工单488175 滤网清洁",
+          "status": "done",
+          "priority": 1,
+          "created_at": "2025-03-31T22:01:59+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4587,
+            "code": "DEV-04587",
+            "name": "电梯 4587"
+          },
+          "assignee": {
+            "id": 171,
+            "name": "巡检员171"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 393591,
+          "title": "工单393591 例行巡检",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T21:48:21+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3291,
+            "code": "DEV-03291",
+            "name": "电梯 3291"
+          },
+          "assignee": {
+            "id": 63,
+            "name": "巡检员063"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 145287,
+          "title": "工单145287 绝缘检测",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T21:43:59+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 1275,
+            "code": "DEV-01275",
+            "name": "电梯 1275"
+          },
+          "assignee": {
+            "id": 111,
+            "name": "巡检员111"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 299091,
+          "title": "工单299091 滤网清洁",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T21:28:47+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 1731,
+            "code": "DEV-01731",
+            "name": "电梯 1731"
+          },
+          "assignee": null,
+          "photo_count": 2
+        },
+        {
+          "id": 670587,
+          "title": "工单670587 润滑保养",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T21:14:04+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3495,
+            "code": "DEV-03495",
+            "name": "照明回路 3495"
+          },
+          "assignee": {
+            "id": 159,
+            "name": "巡检员159"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 207639,
+          "title": "工单207639 漏水排查",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T21:09:20+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4731,
+            "code": "DEV-04731",
+            "name": "电梯 4731"
+          },
+          "assignee": {
+            "id": 63,
+            "name": "巡检员063"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 443211,
+          "title": "工单443211 绝缘检测",
+          "status": "done",
+          "priority": 1,
+          "created_at": "2025-03-31T20:58:24+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 1491,
+            "code": "DEV-01491",
+            "name": "电梯 1491"
+          },
+          "assignee": {
+            "id": 183,
+            "name": "巡检员183"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 202239,
+          "title": "工单202239 温度复测",
+          "status": "done",
+          "priority": 2,
+          "created_at": "2025-03-31T20:55:08+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4899,
+            "code": "DEV-04899",
+            "name": "电梯 4899"
+          },
+          "assignee": {
+            "id": 75,
+            "name": "巡检员075"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 419811,
+          "title": "工单419811 紧固检查",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T20:32:05+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3555,
+            "code": "DEV-03555",
+            "name": "电梯 3555"
+          },
+          "assignee": {
+            "id": 123,
+            "name": "巡检员123"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 372747,
+          "title": "工单372747 温度复测",
+          "status": "done",
+          "priority": 1,
+          "created_at": "2025-03-31T20:11:32+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 315,
+            "code": "DEV-00315",
+            "name": "电梯 0315"
+          },
+          "assignee": {
+            "id": 51,
+            "name": "巡检员051"
+          },
+          "photo_count": 2
+        },
+        {
+          "id": 453279,
+          "title": "工单453279 温度复测",
+          "status": "done",
+          "priority": 4,
+          "created_at": "2025-03-31T20:07:30+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 4287,
+            "code": "DEV-04287",
+            "name": "照明回路 4287"
+          },
+          "assignee": null,
+          "photo_count": 1
+        },
+        {
+          "id": 769287,
+          "title": "工单769287 异响排查",
+          "status": "done",
+          "priority": 2,
+          "created_at": "2025-03-31T19:47:21+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 975,
+            "code": "DEV-00975",
+            "name": "照明回路 0975"
+          },
+          "assignee": {
+            "id": 51,
+            "name": "巡检员051"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 597003,
+          "title": "工单597003 漏水排查",
+          "status": "done",
+          "priority": 3,
+          "created_at": "2025-03-31T19:22:22+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 1035,
+            "code": "DEV-01035",
+            "name": "电梯 1035"
+          },
+          "assignee": {
+            "id": 51,
+            "name": "巡检员051"
+          },
+          "photo_count": 1
+        },
+        {
+          "id": 137979,
+          "title": "工单137979 漏水排查",
+          "status": "done",
+          "priority": 1,
+          "created_at": "2025-03-31T19:13:19+00:00",
+          "site": {
+            "id": 3,
+            "name": "南湖巡检站"
+          },
+          "device": {
+            "id": 3999,
+            "code": "DEV-03999",
+            "name": "照明回路 3999"
+          },
+          "assignee": {
+            "id": 171,
+            "name": "巡检员171"
+          },
+          "photo_count": 2
+        }
+      ],
+      "next_cursor": "MjAyNS0wMy0zMVQxOToxMzoxOSswMDowMHwxMzc5Nzk"
+    }
   },
   "pending": {
     "status": 200,
     "queries": 2,
-    "elapsed_ms": 218.3,
+    "elapsed_ms": 155.87,
     "rows_sql": "SELECT \"patrol_workorder\".\"id\", \"patrol_workorder\".\"title\", \"patrol_workorder\".\"description\", \"patrol_workorder\".\"status\", \"patrol_workorder\".\"priority\", \"patrol_workorder\".\"created_at\", \"patrol_workorder\".\"updated_at\", \"patrol_workorder\".\"closed_at\", \"patrol_workorder\".\"is_deleted\", \"patrol_workorder\".\"site_id\", \"patrol_workorder\".\"device_id\", \"patrol_workorder\".\"assignee_id\", COALESCE((SELECT COUNT(*) AS \"c\" FROM \"patrol_photo\" U0 WHERE U0.\"work_order_id\" = (\"patrol_workorder\".\"id\") GROUP BY U0.\"work_order_id\"), %s) AS \"photo_count\", \"patrol_site\".\"id\", \"patrol_site\".\"code\", \"patrol_site\".\"name\", \"patrol_site\".\"region\", \"patrol_device\".\"id\", \"patrol_device\".\"code\", \"patrol_device\".\"name\", \"patrol_device\".\"category\", \"patrol_device\".\"site_id\", \"patrol_inspector\".\"id\", \"patrol_inspector\".\"employee_no\", \"patrol_inspector\".\"name\", \"patrol_inspector\".\"site_id\" FROM \"patrol_workorder\" INNER JOIN \"patrol_site\" ON (\"patrol_workorder\".\"site_id\" = \"patrol_site\".\"id\") INNER JOIN \"patrol_device\" ON (\"patrol_workorder\".\"device_id\" = \"patrol_device\".\"id\") LEFT OUTER JOIN \"patrol_inspector\" ON (\"patrol_workorder\".\"assignee_id\" = \"patrol_inspector\".\"id\") WHERE (NOT \"patrol_workorder\".\"is_deleted\" AND \"patrol_workorder\".\"status\" = %s AND \"patrol_workorder\".\"created_at\" >= %s AND \"patrol_workorder\".\"created_at\" < %s) ORDER BY \"patrol_workorder\".\"created_at\" DESC, \"patrol_workorder\".\"id\" DESC LIMIT 21",
-    "plan": "Limit  (cost=1.02..225.01 rows=21 width=669) (actual time=0.132..0.379 rows=21 loops=1)\n  Buffers: shared hit=226\n  ->  Nested Loop Left Join  (cost=1.02..397958.92 rows=37311 width=669) (actual time=0.131..0.377 rows=21 loops=1)\n        Buffers: shared hit=226\n        ->  Nested Loop  (cost=0.87..80692.06 rows=37311 width=623) (actual time=0.105..0.231 rows=21 loops=1)\n              Buffers: shared hit=126\n              ->  Nested Loop  (cost=0.58..78223.48 rows=37311 width=570) (actual time=0.031..0.093 rows=21 loops=1)\n                    Buffers: shared hit=63\n                    ->  Index Scan using patrol_wo_open_created_idx on patrol_workorder  (cost=0.42..77291.65 rows=37311 width=148) (actual time=0.019..0.052 rows=21 loops=1)\n                          Index Cond: ((created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone))\n                          Filter: ((status)::text = 'pending'::text)\n                          Rows Removed by Filter: 17\n                          Buffers: shared hit=41\n                    ->  Memoize  (cost=0.15..0.17 rows=1 width=422) (actual time=0.001..0.001 rows=1 loops=21)\n                          Cache Key: patrol_workorder.site_id\n                          Cache Mode: logical\n                          Hits: 10  Misses: 11  Evictions: 0  Overflows: 0  Memory Usage: 2kB\n                          Buffers: shared hit=22\n                          ->  Index Scan using patrol_site_pkey on patrol_site  (cost=0.14..0.16 rows=1 width=422) (actual time=0.002..0.002 rows=1 loops=11)\n                                Index Cond: (id = patrol_workorder.site_id)\n                                Buffers: shared hit=22\n              ->  Memoize  (cost=0.29..0.32 rows=1 width=53) (actual time=0.006..0.006 rows=1 loops=21)\n                    Cache Key: patrol_workorder.device_id\n                    Cache Mode: logical\n                    Hits: 0  Misses: 21  Evictions: 0  Overflows: 0  Memory Usage: 4kB\n                    Buffers: shared hit=63\n                    ->  Index Scan using patrol_device_pkey on patrol_device  (cost=0.28..0.31 rows=1 width=53) (actual time=0.002..0.002 rows=1 loops=21)\n                          Index Cond: (id = patrol_workorder.device_id)\n                          Buffers: shared hit=63\n        ->  Memoize  (cost=0.15..0.17 rows=1 width=38) (actual time=0.002..0.002 rows=1 loops=21)\n              Cache Key: patrol_workorder.assignee_id\n              Cache Mode: logical\n              Hits: 2  Misses: 19  Evictions: 0  Overflows: 0  Memory Usage: 3kB\n              Buffers: shared hit=36\n              ->  Index Scan using patrol_inspector_pkey on patrol_inspector  (cost=0.14..0.16 rows=1 width=38) (actual time=0.001..0.001 rows=1 loops=19)\n                    Index Cond: (id = patrol_workorder.assignee_id)\n                    Buffers: shared hit=36\n        SubPlan 1\n          ->  GroupAggregate  (cost=0.43..8.48 rows=1 width=16) (actual time=0.004..0.004 rows=1 loops=21)\n                Buffers: shared hit=64\n                ->  Index Only Scan using patrol_photo_work_order_id_def95bb2 on patrol_photo u0  (cost=0.43..8.46 rows=2 width=8) (actual time=0.003..0.003 rows=1 loops=21)\n                      Index Cond: (work_order_id = patrol_workorder.id)\n                      Heap Fetches: 0\n                      Buffers: shared hit=64\nPlanning:\n  Buffers: shared hit=27\nPlanning Time: 1.009 ms\nExecution Time: 0.488 ms"
+    "plan": "Limit  (cost=0.42..15842.96 rows=4 width=1631) (actual time=0.124..7.361 rows=21 loops=1)\n  Buffers: shared hit=192\n  ->  Nested Loop Left Join  (cost=0.42..15842.96 rows=4 width=1631) (actual time=0.123..7.357 rows=21 loops=1)\n        Join Filter: (patrol_workorder.assignee_id = patrol_inspector.id)\n        Rows Removed by Join Filter: 2422\n        Buffers: shared hit=192\n        ->  Nested Loop  (cost=0.42..172.27 rows=4 width=1371) (actual time=0.085..6.747 rows=21 loops=1)\n              Join Filter: (patrol_device.id = patrol_workorder.device_id)\n              Rows Removed by Join Filter: 49810\n              Buffers: shared hit=96\n              ->  Nested Loop  (cost=0.42..55.63 rows=4 width=901) (actual time=0.037..0.111 rows=21 loops=1)\n                    Join Filter: (patrol_site.id = patrol_workorder.site_id)\n                    Rows Removed by Join Filter: 118\n                    Buffers: shared hit=42\n                    ->  Index Scan using patrol_wo_open_created_idx on patrol_workorder  (cost=0.42..32.58 rows=4 width=479) (actual time=0.020..0.064 rows=21 loops=1)\n                          Index Cond: ((created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone))\n                          Filter: ((status)::text = 'pending'::text)\n                          Rows Removed by Filter: 17\n                          Buffers: shared hit=41\n                    ->  Materialize  (cost=0.00..12.70 rows=180 width=422) (actual time=0.001..0.001 rows=7 loops=21)\n                          Buffers: shared hit=1\n                          ->  Seq Scan on patrol_site  (cost=0.00..11.80 rows=180 width=422) (actual time=0.010..0.012 rows=12 loops=1)\n                                Buffers: shared hit=1\n              ->  Materialize  (cost=0.00..66.96 rows=864 width=470) (actual time=0.001..0.143 rows=2373 loops=21)\n                    Buffers: shared hit=54\n                    ->  Seq Scan on patrol_device  (cost=0.00..62.64 rows=864 width=470) (actual time=0.010..0.407 rows=4939 loops=1)\n                          Buffers: shared hit=54\n        ->  Materialize  (cost=0.00..14.35 rows=290 width=252) (actual time=0.001..0.007 rows=116 loops=21)\n              Buffers: shared hit=2\n              ->  Seq Scan on patrol_inspector  (cost=0.00..12.90 rows=290 width=252) (actual time=0.010..0.024 rows=200 loops=1)\n                    Buffers: shared hit=2\n        SubPlan 1\n          ->  GroupAggregate  (cost=78.22..3909.92 rows=1 width=16) (actual time=0.013..0.013 rows=1 loops=21)\n                Buffers: shared hit=94\n                ->  Bitmap Heap Scan on patrol_photo u0  (cost=78.22..3906.75 rows=1264 width=8) (actual time=0.007..0.007 rows=1 loops=21)\n                      Recheck Cond: (work_order_id = patrol_workorder.id)\n                      Heap Blocks: exact=31\n                      Buffers: shared hit=94\n                      ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.005..0.005 rows=1 loops=21)\n                            Index Cond: (work_order_id = patrol_workorder.id)\n                            Buffers: shared hit=63\nPlanning Time: 0.687 ms\nExecution Time: 7.547 ms",
+    "query_counts": [
+      2,
+      2,
+      2
+    ],
+    "samples_ms": [
+      155.87,
+      168.94,
+      146.77
+    ],
+    "median_ms": 155.87,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": false
   },
   "deep": {
     "status": 200,
     "queries": 2,
-    "elapsed_ms": 375.48,
+    "elapsed_ms": 233.4,
     "rows_sql": "SELECT \"patrol_workorder\".\"id\", \"patrol_workorder\".\"title\", \"patrol_workorder\".\"description\", \"patrol_workorder\".\"status\", \"patrol_workorder\".\"priority\", \"patrol_workorder\".\"created_at\", \"patrol_workorder\".\"updated_at\", \"patrol_workorder\".\"closed_at\", \"patrol_workorder\".\"is_deleted\", \"patrol_workorder\".\"site_id\", \"patrol_workorder\".\"device_id\", \"patrol_workorder\".\"assignee_id\", COALESCE((SELECT COUNT(*) AS \"c\" FROM \"patrol_photo\" U0 WHERE U0.\"work_order_id\" = (\"patrol_workorder\".\"id\") GROUP BY U0.\"work_order_id\"), %s) AS \"photo_count\", \"patrol_site\".\"id\", \"patrol_site\".\"code\", \"patrol_site\".\"name\", \"patrol_site\".\"region\", \"patrol_device\".\"id\", \"patrol_device\".\"code\", \"patrol_device\".\"name\", \"patrol_device\".\"category\", \"patrol_device\".\"site_id\", \"patrol_inspector\".\"id\", \"patrol_inspector\".\"employee_no\", \"patrol_inspector\".\"name\", \"patrol_inspector\".\"site_id\" FROM \"patrol_workorder\" INNER JOIN \"patrol_site\" ON (\"patrol_workorder\".\"site_id\" = \"patrol_site\".\"id\") INNER JOIN \"patrol_device\" ON (\"patrol_workorder\".\"device_id\" = \"patrol_device\".\"id\") LEFT OUTER JOIN \"patrol_inspector\" ON (\"patrol_workorder\".\"assignee_id\" = \"patrol_inspector\".\"id\") WHERE (NOT \"patrol_workorder\".\"is_deleted\" AND (\"patrol_workorder\".\"created_at\" < %s OR (\"patrol_workorder\".\"created_at\" = %s AND \"patrol_workorder\".\"id\" < %s))) ORDER BY \"patrol_workorder\".\"created_at\" DESC, \"patrol_workorder\".\"id\" DESC LIMIT 21",
-    "plan": "Limit  (cost=1.03..183.81 rows=21 width=669) (actual time=116.222..116.841 rows=21 loops=1)\n  Buffers: shared hit=43381 read=7089 written=22\n  ->  Nested Loop Left Join  (cost=1.03..6307534.97 rows=724689 width=669) (actual time=116.221..116.837 rows=21 loops=1)\n        Buffers: shared hit=43381 read=7089 written=22\n        ->  Nested Loop  (cost=0.87..145885.31 rows=724689 width=623) (actual time=116.160..116.395 rows=21 loops=1)\n              Buffers: shared hit=43297 read=7067 written=22\n              ->  Nested Loop  (cost=0.58..126269.26 rows=724689 width=570) (actual time=116.088..116.180 rows=21 loops=1)\n                    Buffers: shared hit=43246 read=7055 written=22\n                    ->  Index Scan using patrol_wo_created_idx on patrol_workorder  (cost=0.42..108209.65 rows=724689 width=148) (actual time=116.060..116.110 rows=21 loops=1)\n                          Filter: ((created_at < '2025-12-08 09:15:17+00'::timestamp with time zone) OR ((created_at = '2025-12-08 09:15:17+00'::timestamp with time zone) AND (id < 172731)))\n                          Rows Removed by Filter: 50001\n                          Buffers: shared hit=43224 read=7055 written=22\n                    ->  Memoize  (cost=0.15..0.17 rows=1 width=422) (actual time=0.002..0.002 rows=1 loops=21)\n                          Cache Key: patrol_workorder.site_id\n                          Cache Mode: logical\n                          Hits: 10  Misses: 11  Evictions: 0  Overflows: 0  Memory Usage: 2kB\n                          Buffers: shared hit=22\n                          ->  Index Scan using patrol_site_pkey on patrol_site  (cost=0.14..0.16 rows=1 width=422) (actual time=0.003..0.003 rows=1 loops=11)\n                                Index Cond: (id = patrol_workorder.site_id)\n                                Buffers: shared hit=22\n              ->  Memoize  (cost=0.29..0.31 rows=1 width=53) (actual time=0.010..0.010 rows=1 loops=21)\n                    Cache Key: patrol_workorder.device_id\n                    Cache Mode: logical\n                    Hits: 0  Misses: 21  Evictions: 0  Overflows: 0  Memory Usage: 4kB\n                    Buffers: shared hit=51 read=12\n                    ->  Index Scan using patrol_device_pkey on patrol_device  (cost=0.28..0.30 rows=1 width=53) (actual time=0.006..0.006 rows=1 loops=21)\n                          Index Cond: (id = patrol_workorder.device_id)\n                          Buffers: shared hit=51 read=12\n        ->  Memoize  (cost=0.15..0.17 rows=1 width=38) (actual time=0.003..0.003 rows=1 loops=21)\n              Cache Key: patrol_workorder.assignee_id\n              Cache Mode: logical\n              Hits: 0  Misses: 21  Evictions: 0  Overflows: 0  Memory Usage: 3kB\n              Buffers: shared hit=42\n              ->  Index Scan using patrol_inspector_pkey on patrol_inspector  (cost=0.14..0.16 rows=1 width=38) (actual time=0.002..0.002 rows=1 loops=21)\n                    Index Cond: (id = patrol_workorder.assignee_id)\n                    Buffers: shared hit=42\n        SubPlan 1\n          ->  GroupAggregate  (cost=0.43..8.48 rows=1 width=16) (actual time=0.016..0.016 rows=1 loops=21)\n                Buffers: shared hit=42 read=22\n                ->  Index Only Scan using patrol_photo_work_order_id_def95bb2 on patrol_photo u0  (cost=0.43..8.46 rows=2 width=8) (actual time=0.015..0.015 rows=1 loops=21)\n                      Index Cond: (work_order_id = patrol_workorder.id)\n                      Heap Fetches: 0\n                      Buffers: shared hit=42 read=22\nPlanning:\n  Buffers: shared hit=27\nPlanning Time: 0.601 ms\nExecution Time: 116.932 ms",
+    "plan": "Limit  (cost=0.42..82564.26 rows=21 width=1631) (actual time=73.186..80.074 rows=21 loops=1)\n  Buffers: shared hit=43916 read=6511 written=1\n  ->  Nested Loop Left Join  (cost=0.42..195994758.37 rows=49851 width=1631) (actual time=73.186..80.069 rows=21 loops=1)\n        Join Filter: (patrol_workorder.assignee_id = patrol_inspector.id)\n        Rows Removed by Join Filter: 2253\n        Buffers: shared hit=43916 read=6511 written=1\n        ->  Nested Loop  (cost=0.42..865339.08 rows=49851 width=1371) (actual time=73.136..78.806 rows=21 loops=1)\n              Join Filter: (patrol_device.id = patrol_workorder.device_id)\n              Rows Removed by Join Filter: 43101\n              Buffers: shared hit=43876 read=6458 written=1\n              ->  Nested Loop  (cost=0.42..219955.26 rows=49851 width=901) (actual time=73.086..73.188 rows=21 loops=1)\n                    Join Filter: (patrol_site.id = patrol_workorder.site_id)\n                    Rows Removed by Join Filter: 117\n                    Buffers: shared hit=43876 read=6404 written=1\n                    ->  Index Scan using patrol_wo_created_idx on patrol_workorder  (cost=0.42..86010.18 rows=49851 width=479) (actual time=73.061..73.129 rows=21 loops=1)\n                          Filter: ((created_at < '2025-12-08 09:15:17+00'::timestamp with time zone) OR ((created_at = '2025-12-08 09:15:17+00'::timestamp with time zone) AND (id < 172731)))\n                          Rows Removed by Filter: 50001\n                          Buffers: shared hit=43876 read=6403 written=1\n                    ->  Materialize  (cost=0.00..12.70 rows=180 width=422) (actual time=0.001..0.002 rows=7 loops=21)\n                          Buffers: shared read=1\n                          ->  Seq Scan on patrol_site  (cost=0.00..11.80 rows=180 width=422) (actual time=0.014..0.015 rows=12 loops=1)\n                                Buffers: shared read=1\n              ->  Materialize  (cost=0.00..66.96 rows=864 width=470) (actual time=0.001..0.131 rows=2053 loops=21)\n                    Buffers: shared read=54\n                    ->  Seq Scan on patrol_device  (cost=0.00..62.64 rows=864 width=470) (actual time=0.012..0.588 rows=4435 loops=1)\n                          Buffers: shared read=54\n        ->  Materialize  (cost=0.00..14.35 rows=290 width=252) (actual time=0.001..0.007 rows=108 loops=21)\n              Buffers: shared read=2\n              ->  Seq Scan on patrol_inspector  (cost=0.00..12.90 rows=290 width=252) (actual time=0.010..0.030 rows=197 loops=1)\n                    Buffers: shared read=2\n        SubPlan 1\n          ->  GroupAggregate  (cost=78.22..3909.92 rows=1 width=16) (actual time=0.044..0.044 rows=1 loops=21)\n                Buffers: shared hit=40 read=51\n                ->  Bitmap Heap Scan on patrol_photo u0  (cost=78.22..3906.75 rows=1264 width=8) (actual time=0.033..0.036 rows=1 loops=21)\n                      Recheck Cond: (work_order_id = patrol_workorder.id)\n                      Heap Blocks: exact=28\n                      Buffers: shared hit=40 read=51\n                      ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.020..0.020 rows=1 loops=21)\n                            Index Cond: (work_order_id = patrol_workorder.id)\n                            Buffers: shared hit=40 read=23\nPlanning Time: 0.774 ms\nExecution Time: 80.284 ms",
+    "query_counts": [
+      2,
+      2,
+      2
+    ],
+    "samples_ms": [
+      204.76,
+      233.4,
+      245.05
+    ],
+    "median_ms": 233.4,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": false,
     "params": {
       "cursor": "MjAyNS0xMi0wOFQwOToxNToxNyswMDowMHwxNzI3MzE",
       "page_size": 20
-    },
-    "offset_in_sql": false
+    }
   },
   "dashboard": {
     "status": 200,
     "queries": 1,
-    "elapsed_ms": 1.68,
-    "sql": [
-      "SELECT \"patrol_dailysitesummary\".\"day\", \"patrol_dailysitesummary\".\"site_id\", \"patrol_site\".\"name\", \"patrol_dailysitesummary\".\"orders\", \"patrol_dailysitesummary\".\"completed\", \"patrol_dailysitesummary\".\"pending\", \"patrol_dailysitesummary\".\"photos\" FROM \"patrol_dailysitesummary\" INNER JOIN \"patrol_site\" ON (\"patrol_dailysitesummary\".\"site_id\" = \"patrol_site\".\"id\") WHERE (\"patrol_dailysitesummary\".\"day\" >= %s AND \"patrol_dailysitesummary\".\"day\" <= %s AND \"patrol_dailysitesummary\".\"site_id\" = %s) ORDER BY \"patrol_dailysitesummary\".\"day\" ASC, \"patrol_dailysitesummary\".\"site_id\" ASC"
+    "elapsed_ms": 1.51,
+    "rows_sql": null,
+    "query_counts": [
+      1,
+      1,
+      1
     ],
-    "touches_workorder": false,
-    "plans": [
-      "Nested Loop  (cost=0.30..16.41 rows=1 width=286) (actual time=0.012..0.063 rows=31 loops=1)\n  Buffers: shared hit=64\n  ->  Index Scan using uniq_daily_site_summary on patrol_dailysitesummary  (cost=0.15..8.24 rows=1 width=28) (actual time=0.009..0.017 rows=31 loops=1)\n        Index Cond: ((day >= '2025-01-01'::date) AND (day <= '2025-01-31'::date) AND (site_id = 1))\n        Buffers: shared hit=2\n  ->  Index Scan using patrol_site_pkey on patrol_site  (cost=0.14..8.16 rows=1 width=266) (actual time=0.001..0.001 rows=1 loops=31)\n        Index Cond: (id = 1)\n        Buffers: shared hit=62\nPlanning Time: 0.086 ms\nExecution Time: 0.075 ms"
+    "samples_ms": [
+      1.37,
+      1.51,
+      1.52
     ],
+    "median_ms": 1.51,
+    "n": 3,
+    "warmup": 1,
+    "cache_cleared_before_each": false,
+    "offset_in_sql": false,
+    "params": {
+      "start": "2025-01-01",
+      "end": "2025-01-31",
+      "site": 1
+    },
     "body": {
       "start": "2025-01-01",
       "end": "2025-01-31",
@@ -340,15 +871,50 @@
           "photos": 262
         }
       ]
-    }
+    },
+    "plans": [
+      "Nested Loop  (cost=0.30..16.41 rows=1 width=286) (actual time=0.007..0.032 rows=31 loops=1)\n  Buffers: shared hit=64\n  ->  Index Scan using uniq_daily_site_summary on patrol_dailysitesummary  (cost=0.15..8.24 rows=1 width=28) (actual time=0.005..0.007 rows=31 loops=1)\n        Index Cond: ((day >= '2025-01-01'::date) AND (day <= '2025-01-31'::date) AND (site_id = 1))\n        Buffers: shared hit=2\n  ->  Index Scan using patrol_site_pkey on patrol_site  (cost=0.14..8.16 rows=1 width=266) (actual time=0.000..0.001 rows=1 loops=31)\n        Index Cond: (id = 1)\n        Buffers: shared hit=62\nPlanning Time: 0.063 ms\nExecution Time: 0.041 ms"
+    ],
+    "sql": [
+      "SELECT \"patrol_dailysitesummary\".\"day\", \"patrol_dailysitesummary\".\"site_id\", \"patrol_site\".\"name\", \"patrol_dailysitesummary\".\"orders\", \"patrol_dailysitesummary\".\"completed\", \"patrol_dailysitesummary\".\"pending\", \"patrol_dailysitesummary\".\"photos\" FROM \"patrol_dailysitesummary\" INNER JOIN \"patrol_site\" ON (\"patrol_dailysitesummary\".\"site_id\" = \"patrol_site\".\"id\") WHERE (\"patrol_dailysitesummary\".\"day\" >= %s AND \"patrol_dailysitesummary\".\"day\" <= %s AND \"patrol_dailysitesummary\".\"site_id\" = %s) ORDER BY \"patrol_dailysitesummary\".\"day\" ASC, \"patrol_dailysitesummary\".\"site_id\" ASC"
+    ],
+    "touches_workorder": false
   },
   "export": {
     "expected_rows": 200402,
-    "memory_rows": 200402,
-    "memory_peak_mib": 70.81,
-    "memory_streaming": true,
-    "time_rows": 200402,
-    "time_elapsed_s": 6.85,
-    "time_streaming": true
+    "samples": 3,
+    "warmup": 1,
+    "memory_samples_mib": [
+      4.73,
+      4.73,
+      4.73
+    ],
+    "memory_max_mib": 4.73,
+    "memory_rows": [
+      200402,
+      200402,
+      200402
+    ],
+    "memory_streaming": [
+      true,
+      true,
+      true
+    ],
+    "time_samples_s": [
+      11.289,
+      14.791,
+      11.992
+    ],
+    "time_median_s": 11.992,
+    "time_rows": [
+      200402,
+      200402,
+      200402
+    ],
+    "time_streaming": [
+      true,
+      true,
+      true
+    ]
   }
 }

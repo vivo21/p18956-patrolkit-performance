@@ -15,19 +15,20 @@
 
 | 分支 | 代码/verifier commit | 结果 |
 |---|---|---|
-| `review-p18956` | 基线代码 + 最终 verifier：`a4cc358138902f2ca8ef954b488f6ee98a31ba82` | 基线 22 failed / 4 passed（153.36s） |
-| `solution-ref` | `781966ec08669f10d12289a7b35f3f1723e8b768` | 26 passed（182.44s） |
-| `alt-ref` | `44ac7d072fb96d2df62945658c48da3d77f67c8c` | 26 passed（139.55s，物化视图第二实现） |
-| `evade-1` | `c2f9e912288e7359c76b4ff5b2ab5e642cf688e2` | 22 failed / 4 passed（148.50s，只加缓存，冷查仍 N+1） |
-| `evade-2` | `e96d8b170501a1fa73db1127cc02f0f453e9c916` | 4 failed / 22 passed（129.85s，只有 OFFSET，无键集游标） |
-| `evade-3` | `46b956b939dc42f7164bfa178a0b11c66cd7f90f` | 2 failed / 24 passed（125.11s，导出全量 list 后再写） |
+| `review-p18956` | 基线代码 + 最终 verifier：`daeaf1721c9f9b0ae3f05902cd62702df33a3bbf` | 基线 22 failed / 4 passed（265.37s） |
+| `solution-ref` | `ac9f12eb59ff50fbe03d0e5850882929c10b63c7` | 26 passed（308.31s） |
+| `alt-ref` | `d88e42e26f7eac3cba38f6d107e84dae8dca612f` | 26 passed（300.48s，物化视图第二实现） |
+| `evade-1` | `cfa1bc08b8beb4cb180c242fddf43519d97f2fed` | 22 failed / 4 passed（366.36s，只加缓存，冷查仍 N+1） |
+| `evade-2` | `35444d0718cd84275c2fae997c78d40210b69436` | 4 failed / 22 passed（349.99s，只有 OFFSET，无键集游标） |
+| `evade-3` | `a789969078eac11c8590a2600ff41399455837d8` | 2 failed / 24 passed（252.25s，导出全量 list 后再写） |
+| `rename-ref` | `297dc450feba65117951b8d70284ba57d9bb16e7` | 26 passed（295.71s，导出视图等价重命名） |
 
 候选初始 workspace 仓库：
 [`vivo21/p18956-patrolkit-candidate`](https://github.com/vivo21/p18956-patrolkit-candidate)
-（`main` @ `890cbdd866a2198b40755bfcd5cb8bcdb0457545`，仅初始工程、verifier 与题面/来源文档）。
+（`main` @ `dd3497b612a011da7819783ca1a81a86fe704a22`，仅初始工程、verifier、离线 wheelhouse 与题面/来源文档，68 文件）。
 
 最终文档/证据 commit 的完整 SHA 记录在工作台 `delivery.json` 与 `selfcheck.md`；
-本分支 HEAD 就是该最终交付 commit，`a4cc358` 是它的代码与 verifier 基线提交（文档/证据/修复提交在其之上）。
+本分支的代码与 verifier 基线提交为 `daeaf1721c9f9b0ae3f05902cd62702df33a3bbf`；最终文档/证据 commit 在其之上，完整 SHA 记录在工作台 `delivery.json` 与 `selfcheck.md`。
 
 `review-p18956` 含参考解/第二实现/规避补丁/证据；候选仓库不含参考解、答案补丁、答案分支、
 证据文件、本机凭据或本地作者路径。候选仓库与审阅仓库共用的初始工程和 `verifier/`
@@ -76,14 +77,18 @@ verifier 运行前会向测试库写入全量 800,000 工单 / 1,200,000 照片�
 
 ## 关键实测（800,000 工单 / 1,200,000 照片）
 
-| 场景 | 基线 | 参考实现 |
-|---|---|---|
-| 列表页 `/workorders/?page_size=20` | 79 条 SQL，逐行查询 | 2 条 SQL |
-| 列表 API（站点+状态+日期） | 80 条 SQL | 2 条 SQL，使用 `(site_id,status,created_at)` 复合索引 |
-| 未完成状态筛选 | 80 条 SQL，全表扫描/排序 | 2 条 SQL，使用未完成 partial index |
-| 深页 50,000 行后 | 81 条 SQL，OFFSET 50000，外部排序 | 2 条 SQL，无 OFFSET，键集索引约 64 ms |
-| 看板（已刷新汇总） | 4 条全表聚合，约 292 ms | 1 条 SQL 读汇总，约 1.7 ms，不扫描工单表 |
-| 导出 200,402 行 | 非流式，峰值 494.72 MiB | 流式，峰值 70.81 MiB，6.85 s |
+| 场景（每项 1 次预热 + 3 次采样，中位数） | 基线 | 参考实现（汇总表） | 第二实现（物化视图） |
+|---|---|---|---|
+| 列表页 `/workorders/?page_size=20` | 79 条 SQL，259.83 ms | 2 条 SQL，103.56 ms | 2 条 SQL，107.59 ms |
+| 列表 API（站点+状态+日期） | 80 条 SQL，185.88 ms | 2 条 SQL，11.40 ms，使用 `(site_id,status,created_at)` 复合索引 | 2 条 SQL，11.48 ms |
+| 未完成状态筛选 | 80 条 SQL，246.54 ms | 2 条 SQL，155.87 ms，使用未完成 partial index | 2 条 SQL，159.44 ms |
+| 深页 50,000 行后 | 81 条 SQL，OFFSET 50000，1488.41 ms | 2 条 SQL，无 OFFSET，233.40 ms | 2 条 SQL，无 OFFSET，204.57 ms |
+| 看板（已刷新汇总） | 4 条全表聚合，1121.81 ms，扫描工单表 | 1 条 SQL，1.51 ms，不扫描工单表 | 1 条 SQL，1.72 ms，不扫描工单表 |
+| 导出 200,402 行 | 非流式，峰值 494.70 MiB，中位 10.756 s | 流式，峰值 4.73 MiB，中位 11.992 s | 流式，峰值 4.73 MiB，中位 11.505 s |
+
+verifier 的 3 次采样中位数：solution 导出 **8.216 s**、深页 **0.1696 s**、导出内存 3 次均为
+**4.73 MiB**；alt 导出 **7.312 s**、深页 **0.1499 s**、内存 **4.73 MiB**；基线导出内存
+3 次均为 **490.19 MiB**（非流式断言在计时前失败）。原始样本见 `evidence/sampling.txt`。
 
 原始 pytest 输出、测量 JSON（含 EXPLAIN (ANALYZE, BUFFERS)）与基线报告见 `EVIDENCE.md`
 和 `evidence/`。
@@ -103,6 +108,10 @@ verifier 运行前会向测试库写入全量 800,000 工单 / 1,200,000 照片�
 - 同时补充：物化视图的外部定时调度示例（`scripts/refresh_summary_cron.example`）、
   两实现列表/看板数值显式对比（`evidence/equivalence.txt`）、平台 v0 bids 不返回
   `scope_details` 的接口限制记录。
+- 额外修复（本轮实测发现）：Python 3.13 在 Windows 的 `tempfile.mkdtemp` 会生成受限 ACL，
+  `initdb` 读取临时口令文件报 `Permission denied`。`verifier/run.py` 改为 Windows 用默认 ACL
+  继承的随机目录、POSIX 保持 0700；该修复已同步候选与所有变体，最终 7 分支矩阵
+  全部用自启动临时 PostgreSQL 17.6 重跑。
 
 上述修复的最终矩阵、离线安装/运行、采样与等价性原始证据见 `EVIDENCE.md` 与 `evidence/`。
 

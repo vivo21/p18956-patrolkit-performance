@@ -1,0 +1,6 @@
+clone=D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\patrolkit-review-clone-final
+head=daeaf1721c9f9b0ae3f05902cd62702df33a3bbf
+baseline_exit=1
+solution_source_files_git_ls_files=26
+solution_source_files_on_disk_excluding_pycache=34
+solution_exit=0

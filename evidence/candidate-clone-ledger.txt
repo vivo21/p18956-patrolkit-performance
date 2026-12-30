@@ -1,0 +1,4 @@
+clone=D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\patrolkit-candidate-clone-final
+head=dd3497b612a011da7819783ca1a81a86fe704a22
+tracked_files=68
+baseline_exit=1

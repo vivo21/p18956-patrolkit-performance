@@ -1,168 +1,187 @@
-mode=baseline branch=review-p18956 database=patrolkit_dev python=3.13.18 django=5.1.15
+mode=baseline branch=HEAD database=patrolkit_measure python=3.13.18 django=5.1.15
+sampling: n=3 warmup=1 timing=median of fixed samples memory=maximum of fixed samples cache=patrol.cache.clear() before each sample when present database=800,000 work orders / 1,200,000 photos, SEED=20261227
 
 === list ===
-queries=79 elapsed_ms=318.88 offset_in_sql=None
+status=200 queries=79 median_ms=259.83 samples_ms=[212.97, 286.32, 259.83] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=False
+query_counts=[79, 79, 79]
 SQL: SELECT "patrol_workorder"."id", "patrol_workorder"."title", "patrol_workorder"."description", "patrol_workorder"."status", "patrol_workorder"."priority", "patrol_workorder"."created_at", "patrol_workorder"."updated_at", "patrol_workorder"."closed_at", "patrol_workorder"."is_deleted", "patrol_workorder"."site_id", "patrol_workorder"."device_id", "patrol_workorder"."assignee_id" FROM "patrol_workorder" ORDER BY "patrol_workorder"."created_at" DESC LIMIT 20
 EXPLAIN (ANALYZE, BUFFERS):
-Limit  (cost=31835.23..31837.56 rows=20 width=148) (actual time=130.916..137.096 rows=20 loops=1)
-  Buffers: shared hit=15486 read=3220
-  ->  Gather Merge  (cost=31835.23..109618.36 rows=666666 width=148) (actual time=130.915..137.094 rows=20 loops=1)
+Limit  (cost=24179.42..24181.75 rows=20 width=479) (actual time=180.303..186.774 rows=20 loops=1)
+  Buffers: shared hit=16210 read=2496 written=32
+  ->  Gather Merge  (cost=24179.42..53164.48 rows=248426 width=479) (actual time=180.302..186.771 rows=20 loops=1)
         Workers Planned: 2
         Workers Launched: 2
-        Buffers: shared hit=15486 read=3220
-        ->  Sort  (cost=30835.20..31668.54 rows=333333 width=148) (actual time=115.702..115.703 rows=17 loops=3)
+        Buffers: shared hit=16210 read=2496 written=32
+        ->  Sort  (cost=23179.40..23489.93 rows=124213 width=479) (actual time=129.713..129.715 rows=16 loops=3)
               Sort Key: created_at DESC
               Sort Method: top-N heapsort  Memory: 34kB
-              Buffers: shared hit=15486 read=3220
+              Buffers: shared hit=16210 read=2496 written=32
               Worker 0:  Sort Method: top-N heapsort  Memory: 33kB
               Worker 1:  Sort Method: top-N heapsort  Memory: 33kB
-              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..21965.33 rows=333333 width=148) (actual time=0.296..62.223 rows=266667 loops=3)
-                    Buffers: shared hit=15412 read=3220
-Planning Time: 0.056 ms
-Execution Time: 137.114 ms
+              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..19874.13 rows=124213 width=479) (actual time=0.054..68.426 rows=266667 loops=3)
+                    Buffers: shared hit=16136 read=2496 written=32
+Planning Time: 0.055 ms
+Execution Time: 186.789 ms
 
 === list_api ===
-queries=80 elapsed_ms=318.66 offset_in_sql=None
+status=200 queries=80 median_ms=185.88 samples_ms=[187.56, 185.88, 182.52] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=False
+query_counts=[80, 80, 80]
+count=9916 result_ids=[671067, 576087, 509967, 355623, 24531, 146919, 488175, 393591, 145287, 299091, 670587, 207639, 443211, 202239, 419811, 372747, 453279, 769287, 597003, 137979]
 SQL: SELECT "patrol_workorder"."id", "patrol_workorder"."title", "patrol_workorder"."description", "patrol_workorder"."status", "patrol_workorder"."priority", "patrol_workorder"."created_at", "patrol_workorder"."updated_at", "patrol_workorder"."closed_at", "patrol_workorder"."is_deleted", "patrol_workorder"."site_id", "patrol_workorder"."device_id", "patrol_workorder"."assignee_id" FROM "patrol_workorder" WHERE ("patrol_workorder"."site_id" = %s AND "patrol_workorder"."status" = %s AND "patrol_workorder"."created_at" >= %s AND "patrol_workorder"."created_at" < %s) ORDER BY "patrol_workorder"."created_at" DESC LIMIT 20
 EXPLAIN (ANALYZE, BUFFERS):
-Limit  (cost=20895.58..20895.63 rows=20 width=148) (actual time=68.884..68.887 rows=20 loops=1)
-  Buffers: shared hit=5345 read=13318
-  ->  Sort  (cost=20895.58..20919.81 rows=9693 width=148) (actual time=68.883..68.884 rows=20 loops=1)
+Limit  (cost=4599.95..4599.96 rows=1 width=479) (actual time=72.694..72.697 rows=20 loops=1)
+  Buffers: shared hit=4979 read=13684
+  ->  Sort  (cost=4599.95..4599.96 rows=1 width=479) (actual time=72.693..72.695 rows=20 loops=1)
         Sort Key: created_at DESC
         Sort Method: top-N heapsort  Memory: 34kB
-        Buffers: shared hit=5345 read=13318
-        ->  Bitmap Heap Scan on patrol_workorder  (cost=703.25..20637.65 rows=9693 width=148) (actual time=4.348..66.864 rows=9916 loops=1)
+        Buffers: shared hit=4979 read=13684
+        ->  Bitmap Heap Scan on patrol_workorder  (cost=27.61..4599.94 rows=1 width=479) (actual time=4.674..70.680 rows=9916 loops=1)
               Recheck Cond: (site_id = 3)
               Filter: ((created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = 'done'::text))
               Rows Removed by Filter: 56751
               Heap Blocks: exact=18608
-              Buffers: shared hit=5345 read=13318
-              ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..700.82 rows=65120 width=0) (actual time=2.440..2.440 rows=66667 loops=1)
+              Buffers: shared hit=4979 read=13684
+              ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=2.772..2.772 rows=66667 loops=1)
                     Index Cond: (site_id = 3)
-                    Buffers: shared hit=55
-Planning Time: 0.099 ms
-Execution Time: 68.971 ms
+                    Buffers: shared read=55
+Planning Time: 0.090 ms
+Execution Time: 72.793 ms
 
 === pending ===
-queries=80 elapsed_ms=163.32 offset_in_sql=None
+status=200 queries=80 median_ms=246.54 samples_ms=[246.54, 253.48, 175.96] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=False
+query_counts=[80, 80, 80]
 SQL: SELECT "patrol_workorder"."id", "patrol_workorder"."title", "patrol_workorder"."description", "patrol_workorder"."status", "patrol_workorder"."priority", "patrol_workorder"."created_at", "patrol_workorder"."updated_at", "patrol_workorder"."closed_at", "patrol_workorder"."is_deleted", "patrol_workorder"."site_id", "patrol_workorder"."device_id", "patrol_workorder"."assignee_id" FROM "patrol_workorder" WHERE ("patrol_workorder"."status" = %s AND "patrol_workorder"."created_at" >= %s AND "patrol_workorder"."created_at" < %s) ORDER BY "patrol_workorder"."created_at" DESC LIMIT 20
 EXPLAIN (ANALYZE, BUFFERS):
-Limit  (cost=25897.87..25900.20 rows=20 width=148) (actual time=62.141..67.927 rows=20 loops=1)
-  Buffers: shared hit=16200 read=2506
-  ->  Gather Merge  (cost=25897.87..29690.74 rows=32508 width=148) (actual time=62.140..67.924 rows=20 loops=1)
+Limit  (cost=21805.78..21806.48 rows=6 width=479) (actual time=65.098..70.541 rows=20 loops=1)
+  Buffers: shared hit=16179 read=2527 written=39
+  ->  Gather Merge  (cost=21805.78..21806.48 rows=6 width=479) (actual time=65.097..70.539 rows=20 loops=1)
         Workers Planned: 2
         Workers Launched: 2
-        Buffers: shared hit=16200 read=2506
-        ->  Sort  (cost=24897.85..24938.48 rows=16254 width=148) (actual time=47.715..47.716 rows=17 loops=3)
+        Buffers: shared hit=16179 read=2527 written=39
+        ->  Sort  (cost=20805.76..20805.76 rows=3 width=479) (actual time=49.823..49.824 rows=18 loops=3)
               Sort Key: created_at DESC
               Sort Method: top-N heapsort  Memory: 33kB
-              Buffers: shared hit=16200 read=2506
+              Buffers: shared hit=16179 read=2527 written=39
               Worker 0:  Sort Method: top-N heapsort  Memory: 33kB
-              Worker 1:  Sort Method: top-N heapsort  Memory: 32kB
-              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..24465.33 rows=16254 width=148) (actual time=0.016..44.369 rows=13281 loops=3)
+              Worker 1:  Sort Method: top-N heapsort  Memory: 34kB
+              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..20805.73 rows=3 width=479) (actual time=0.173..46.468 rows=13281 loops=3)
                     Filter: ((created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-04-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = 'pending'::text))
                     Rows Removed by Filter: 253386
-                    Buffers: shared hit=16126 read=2506
-Planning Time: 0.059 ms
-Execution Time: 67.942 ms
+                    Buffers: shared hit=16105 read=2527 written=39
+Planning Time: 0.056 ms
+Execution Time: 70.557 ms
 
 === deep ===
-queries=81 elapsed_ms=396.54 offset_in_sql=True
+status=200 queries=81 median_ms=1488.41 samples_ms=[521.19, 1488.41, 1534.19] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=True
+query_counts=[81, 81, 81]
 SQL: SELECT "patrol_workorder"."id", "patrol_workorder"."title", "patrol_workorder"."description", "patrol_workorder"."status", "patrol_workorder"."priority", "patrol_workorder"."created_at", "patrol_workorder"."updated_at", "patrol_workorder"."closed_at", "patrol_workorder"."is_deleted", "patrol_workorder"."site_id", "patrol_workorder"."device_id", "patrol_workorder"."assignee_id" FROM "patrol_workorder" ORDER BY "patrol_workorder"."created_at" DESC LIMIT 20 OFFSET 50000
 EXPLAIN (ANALYZE, BUFFERS):
-Limit  (cost=84443.74..84446.08 rows=20 width=148) (actual time=369.219..384.930 rows=20 loops=1)
-  Buffers: shared hit=15595 read=3111, temp read=15973 written=30781
-  ->  Gather Merge  (cost=78610.00..156393.13 rows=666666 width=148) (actual time=357.399..383.637 rows=50020 loops=1)
+Limit  (cost=63968.34..63970.68 rows=20 width=479) (actual time=891.072..1787.721 rows=20 loops=1)
+  Buffers: shared hit=16143 read=2563, temp read=18945 written=33502
+  ->  Gather Merge  (cost=58134.60..87119.66 rows=248426 width=479) (actual time=878.754..1786.369 rows=50020 loops=1)
         Workers Planned: 2
         Workers Launched: 2
-        Buffers: shared hit=15595 read=3111, temp read=15973 written=30781
-        ->  Sort  (cost=77609.98..78443.31 rows=333333 width=148) (actual time=260.867..263.684 rows=16884 loops=3)
+        Buffers: shared hit=16143 read=2563, temp read=18945 written=33502
+        ->  Sort  (cost=57134.58..57445.11 rows=124213 width=479) (actual time=861.345..864.587 rows=16880 loops=3)
               Sort Key: created_at DESC
-              Sort Method: external merge  Disk: 63800kB
-              Buffers: shared hit=15595 read=3111, temp read=15973 written=30781
-              Worker 0:  Sort Method: external merge  Disk: 48256kB
-              Worker 1:  Sort Method: external merge  Disk: 21816kB
-              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..21965.33 rows=333333 width=148) (actual time=0.012..63.046 rows=266667 loops=3)
-                    Buffers: shared hit=15521 read=3111
-Planning Time: 0.047 ms
-Execution Time: 393.918 ms
+              Sort Method: external merge  Disk: 49624kB
+              Buffers: shared hit=16143 read=2563, temp read=18945 written=33502
+              Worker 0:  Sort Method: external merge  Disk: 42920kB
+              Worker 1:  Sort Method: external merge  Disk: 41304kB
+              ->  Parallel Seq Scan on patrol_workorder  (cost=0.00..19874.13 rows=124213 width=479) (actual time=0.016..68.170 rows=266667 loops=3)
+                    Buffers: shared hit=16069 read=2563
+Planning Time: 0.051 ms
+Execution Time: 1798.078 ms
 
 === dashboard ===
-queries=4 elapsed_ms=292.05 touches_workorder=True
+status=200 queries=4 median_ms=1121.81 samples_ms=[606.85, 1121.81, 1189.22] n=3 warmup=1 cache_cleared_before_each=False offset_in_sql=False
+query_counts=[4, 4, 4]
+touches_workorder=True
 SQL[0]: SELECT COUNT(*) AS "__count" FROM "patrol_workorder" WHERE ("patrol_workorder"."created_at" >= %s AND "patrol_workorder"."created_at" < %s AND NOT "patrol_workorder"."is_deleted" AND "patrol_workorder"."site_id" = %s)
-EXPLAIN (ANALYZE, BUFFERS):
-Aggregate  (cost=20565.78..20565.79 rows=1 width=8) (actual time=83.261..83.262 rows=1 loops=1)
+SQL[1]: SELECT COUNT(*) AS "__count" FROM "patrol_workorder" WHERE ("patrol_workorder"."created_at" >= %s AND "patrol_workorder"."created_at" < %s AND NOT "patrol_workorder"."is_deleted" AND "patrol_workorder"."site_id" = %s AND "patrol_workorder"."status" = %s)
+SQL[2]: SELECT COUNT(*) AS "__count" FROM "patrol_workorder" WHERE ("patrol_workorder"."created_at" >= %s AND "patrol_workorder"."created_at" < %s AND NOT "patrol_workorder"."is_deleted" AND "patrol_workorder"."site_id" = %s AND "patrol_workorder"."status" IN (%s, %s))
+SQL[3]: SELECT COUNT(*) AS "__count" FROM "patrol_photo" WHERE "patrol_photo"."work_order_id" IN (SELECT U0."id" FROM "patrol_workorder" U0 WHERE (U0."created_at" >= %s AND U0."created_at" < %s AND NOT U0."is_deleted" AND U0."site_id" = %s))
+EXPLAIN (ANALYZE, BUFFERS) [0]:
+Aggregate  (cost=4596.23..4596.24 rows=1 width=8) (actual time=89.141..89.141 rows=1 loops=1)
   Buffers: shared read=18663
-  ->  Bitmap Heap Scan on patrol_workorder  (cost=731.08..20551.21 rows=5829 width=0) (actual time=4.452..82.904 rows=5611 loops=1)
+  ->  Bitmap Heap Scan on patrol_workorder  (cost=27.61..4596.22 rows=4 width=0) (actual time=4.565..88.799 rows=5611 loops=1)
         Recheck Cond: (site_id = 1)
         Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone))
         Rows Removed by Filter: 61056
         Heap Blocks: exact=18608
         Buffers: shared read=18663
-        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..729.62 rows=67893 width=0) (actual time=2.537..2.538 rows=66667 loops=1)
+        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=2.660..2.660 rows=66667 loops=1)
               Index Cond: (site_id = 1)
               Buffers: shared read=55
-Planning Time: 0.078 ms
-Execution Time: 83.370 ms
-SQL[1]: SELECT COUNT(*) AS "__count" FROM "patrol_workorder" WHERE ("patrol_workorder"."created_at" >= %s AND "patrol_workorder"."created_at" < %s AND NOT "patrol_workorder"."is_deleted" AND "patrol_workorder"."site_id" = %s AND "patrol_workorder"."status" = %s)
-EXPLAIN (ANALYZE, BUFFERS):
-Aggregate  (cost=20729.12..20729.13 rows=1 width=8) (actual time=80.047..80.047 rows=1 loops=1)
+Planning Time: 0.083 ms
+Execution Time: 89.221 ms
+EXPLAIN (ANALYZE, BUFFERS) [1]:
+Aggregate  (cost=4599.95..4599.96 rows=1 width=8) (actual time=97.380..97.380 rows=1 loops=1)
   Buffers: shared read=18663
-  ->  Bitmap Heap Scan on patrol_workorder  (cost=730.50..20720.36 rows=3505 width=0) (actual time=4.368..79.809 rows=3342 loops=1)
+  ->  Bitmap Heap Scan on patrol_workorder  (cost=27.61..4599.94 rows=1 width=0) (actual time=4.330..97.092 rows=3342 loops=1)
         Recheck Cond: (site_id = 1)
         Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = 'done'::text))
         Rows Removed by Filter: 63325
         Heap Blocks: exact=18608
         Buffers: shared read=18663
-        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..729.62 rows=67893 width=0) (actual time=2.466..2.467 rows=66667 loops=1)
+        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=2.403..2.404 rows=66667 loops=1)
               Index Cond: (site_id = 1)
               Buffers: shared read=55
-Planning Time: 0.080 ms
-Execution Time: 80.124 ms
-SQL[2]: SELECT COUNT(*) AS "__count" FROM "patrol_workorder" WHERE ("patrol_workorder"."created_at" >= %s AND "patrol_workorder"."created_at" < %s AND NOT "patrol_workorder"."is_deleted" AND "patrol_workorder"."site_id" = %s AND "patrol_workorder"."status" IN (%s, %s))
-EXPLAIN (ANALYZE, BUFFERS):
-Aggregate  (cost=20725.07..20725.08 rows=1 width=8) (actual time=79.520..79.520 rows=1 loops=1)
+Planning Time: 0.077 ms
+Execution Time: 97.471 ms
+EXPLAIN (ANALYZE, BUFFERS) [2]:
+Aggregate  (cost=4599.95..4599.96 rows=1 width=8) (actual time=104.873..104.874 rows=1 loops=1)
   Buffers: shared read=18663
-  ->  Bitmap Heap Scan on patrol_workorder  (cost=730.13..20719.99 rows=2030 width=0) (actual time=4.367..79.363 rows=1989 loops=1)
+  ->  Bitmap Heap Scan on patrol_workorder  (cost=27.61..4599.94 rows=1 width=0) (actual time=5.503..104.651 rows=1989 loops=1)
         Recheck Cond: (site_id = 1)
         Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone) AND ((status)::text = ANY ('{pending,in_progress}'::text[])))
         Rows Removed by Filter: 64678
         Heap Blocks: exact=18608
         Buffers: shared read=18663
-        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..729.62 rows=67893 width=0) (actual time=2.442..2.442 rows=66667 loops=1)
+        ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=2.892..2.892 rows=66667 loops=1)
               Index Cond: (site_id = 1)
               Buffers: shared read=55
-Planning Time: 0.080 ms
-Execution Time: 79.625 ms
-SQL[3]: SELECT COUNT(*) AS "__count" FROM "patrol_photo" WHERE "patrol_photo"."work_order_id" IN (SELECT U0."id" FROM "patrol_workorder" U0 WHERE (U0."created_at" >= %s AND U0."created_at" < %s AND NOT U0."is_deleted" AND U0."site_id" = %s))
-EXPLAIN (ANALYZE, BUFFERS):
-Finalize Aggregate  (cost=27249.22..27249.23 rows=1 width=8) (actual time=137.306..140.564 rows=1 loops=1)
-  Buffers: shared hit=13878 read=21621
-  ->  Gather  (cost=27249.00..27249.21 rows=2 width=8) (actual time=108.968..140.559 rows=3 loops=1)
-        Workers Planned: 2
-        Workers Launched: 2
-        Buffers: shared hit=13878 read=21621
-        ->  Partial Aggregate  (cost=26249.00..26249.01 rows=1 width=8) (actual time=59.372..59.372 rows=1 loops=3)
-              Buffers: shared hit=13878 read=21621
-              ->  Nested Loop  (cost=731.51..26239.89 rows=3643 width=0) (actual time=2.383..59.104 rows=2804 loops=3)
-                    Buffers: shared hit=13878 read=21621
-                    ->  Parallel Bitmap Heap Scan on patrol_workorder u0  (cost=731.08..19858.13 rows=2429 width=8) (actual time=2.213..47.964 rows=1870 loops=3)
+Planning Time: 0.102 ms
+Execution Time: 105.056 ms
+EXPLAIN (ANALYZE, BUFFERS) [3]:
+Finalize Aggregate  (cost=12698.24..12698.25 rows=1 width=8) (actual time=161.143..272.155 rows=1 loops=1)
+  Buffers: shared hit=15362 read=28547
+  ->  Gather  (cost=12698.13..12698.24 rows=1 width=8) (actual time=160.922..272.148 rows=2 loops=1)
+        Workers Planned: 1
+        Workers Launched: 1
+        Buffers: shared hit=15362 read=28547
+        ->  Partial Aggregate  (cost=11698.13..11698.14 rows=1 width=8) (actual time=141.112..141.113 rows=1 loops=2)
+              Buffers: shared hit=15362 read=28547
+              ->  Nested Loop  (cost=105.82..11698.13 rows=2 width=0) (actual time=3.398..140.551 rows=4206 loops=2)
+                    Buffers: shared hit=15362 read=28547
+                    ->  Parallel Bitmap Heap Scan on patrol_workorder u0  (cost=27.61..4585.47 rows=2 width=8) (actual time=3.008..81.285 rows=2806 loops=2)
                           Recheck Cond: (site_id = 1)
                           Filter: ((NOT is_deleted) AND (created_at >= '2025-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-02-01 00:00:00+00'::timestamp with time zone))
-                          Rows Removed by Filter: 20352
-                          Heap Blocks: exact=13222
+                          Rows Removed by Filter: 30528
+                          Heap Blocks: exact=11834
                           Buffers: shared read=18663
-                          ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..729.62 rows=67893 width=0) (actual time=3.798..3.798 rows=66667 loops=1)
+                          ->  Bitmap Index Scan on patrol_workorder_site_id_bd089878  (cost=0.00..27.60 rows=1491 width=0) (actual time=3.521..3.522 rows=66667 loops=1)
                                 Index Cond: (site_id = 1)
                                 Buffers: shared read=55
-                    ->  Index Only Scan using patrol_photo_work_order_id_def95bb2 on patrol_photo  (cost=0.43..2.61 rows=2 width=8) (actual time=0.005..0.006 rows=1 loops=5611)
-                          Index Cond: (work_order_id = u0.id)
-                          Heap Fetches: 0
-                          Buffers: shared hit=13878 read=2958
-Planning:
-  Buffers: shared hit=4 read=12
-Planning Time: 0.260 ms
-Execution Time: 140.593 ms
+                    ->  Bitmap Heap Scan on patrol_photo  (cost=78.22..3543.69 rows=1264 width=8) (actual time=0.014..0.017 rows=1 loops=5611)
+                          Recheck Cond: (work_order_id = u0.id)
+                          Heap Blocks: exact=5499
+                          Buffers: shared hit=15362 read=9884
+                          ->  Bitmap Index Scan on patrol_photo_work_order_id_def95bb2  (cost=0.00..77.90 rows=1264 width=0) (actual time=0.007..0.007 rows=1 loops=5611)
+                                Index Cond: (work_order_id = u0.id)
+                                Buffers: shared hit=13879 read=2955
+Planning Time: 0.183 ms
+Execution Time: 272.202 ms
 
 === export ===
-{"expected_rows": 200402, "memory_rows": 200402, "memory_peak_mib": 494.72, "memory_streaming": false, "time_rows": 200402, "time_elapsed_s": 10.31, "time_streaming": false}
+expected_rows=200402
+samples=3
+warmup=1
+memory_samples_mib=[494.7, 494.7, 494.7]
+memory_max_mib=494.7
+memory_rows=[200402, 200402, 200402]
+memory_streaming=[false, false, false]
+time_samples_s=[11.316, 10.756, 9.304]
+time_median_s=10.756
+time_rows=[200402, 200402, 200402]
+time_streaming=[false, false, false]

@@ -1,6 +1,8 @@
-review-p18956	a4cc358138902f2ca8ef954b488f6ee98a31ba82	exit=1	================== 22 failed, 4 passed in 153.36s (0:02:33) ===================
-solution-ref	781966ec08669f10d12289a7b35f3f1723e8b768	exit=0	======================= 26 passed in 182.44s (0:03:02) ========================
-alt-ref	44ac7d072fb96d2df62945658c48da3d77f67c8c	exit=0	======================= 26 passed in 139.55s (0:02:19) ========================
-evade-1	c2f9e912288e7359c76b4ff5b2ab5e642cf688e2	exit=1	================== 22 failed, 4 passed in 148.50s (0:02:28) ===================
-evade-2	e96d8b170501a1fa73db1127cc02f0f453e9c916	exit=1	================== 4 failed, 22 passed in 129.85s (0:02:09) ===================
-evade-3	46b956b939dc42f7164bfa178a0b11c66cd7f90f	exit=1	================== 2 failed, 24 passed in 125.11s (0:02:05) ===================
+Final matrix (auto-start PostgreSQL 17.6; fixed verifier with median sampling)
+review-p18956	daeaf1721c9f9b0ae3f05902cd62702df33a3bbf	exit=1	seconds=272.43	================== 22 failed, 4 passed in 265.37s (0:04:25) ===================
+solution-ref	ac9f12eb59ff50fbe03d0e5850882929c10b63c7	exit=0	seconds=316.02	======================= 26 passed in 308.31s (0:05:08) ========================
+alt-ref	d88e42e26f7eac3cba38f6d107e84dae8dca612f	exit=0	seconds=308.82	======================= 26 passed in 300.48s (0:05:00) ========================
+evade-1	cfa1bc08b8beb4cb180c242fddf43519d97f2fed	exit=1	seconds=374.01	================== 22 failed, 4 passed in 366.36s (0:06:06) ===================
+evade-2	35444d0718cd84275c2fae997c78d40210b69436	exit=1	seconds=358.28	================== 4 failed, 22 passed in 349.99s (0:05:49) ===================
+evade-3	a789969078eac11c8590a2600ff41399455837d8	exit=1	seconds=262.29	================== 2 failed, 24 passed in 252.25s (0:04:12) ===================
+rename-ref	297dc450feba65117951b8d70284ba57d9bb16e7	exit=0	seconds=302.6	======================= 26 passed in 295.71s (0:04:55) ========================

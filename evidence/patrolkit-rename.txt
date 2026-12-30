@@ -1,0 +1,66 @@
+managed PostgreSQL 17.6 at 127.0.0.1:61258 (temporary, random password, stopped after this command)
+============================= test session starts =============================
+platform win32 -- Python 3.13.18, pytest-8.4.2, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-patrolkit-performance\.venv\Scripts\python.exe
+django: version: 5.1.15, settings: patrolkit.settings (from ini)
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\patrolkit-final9-wt-rename-ref
+configfile: pytest.ini
+testpaths: verifier
+plugins: django-4.11.1
+collecting ... collected 26 items
+
+verifier/test_export.py::TestStreamingExport::test_export_row_count_matches_detail Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: auth, contenttypes, patrol, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying patrol.0001_initial... OK
+  Applying patrol.0002_performance_indexes... OK
+  Applying patrol.0003_dailysitesummary... OK
+  Applying sessions.0001_initial... OK
+PASSED
+verifier/test_export.py::TestStreamingExport::test_export_memory_bounded [sampling] test_export_memory_bounded samples_mib=[4.73, 4.73, 4.73] max_mib=4.73 n=3
+PASSED
+verifier/test_export.py::TestStreamingExport::test_export_200k_rows_is_streaming_and_fast [sampling] test_export_200k_rows_is_streaming_and_fast samples_s=[9.124, 11.055, 14.288] median_s=11.055 n=3
+PASSED
+verifier/test_list.py::TestListContracts::test_list_page_query_count_at_most_two PASSED
+verifier/test_list.py::TestListContracts::test_list_select_related_effective PASSED
+verifier/test_list.py::TestListContracts::test_list_photo_count_correct_and_aggregated PASSED
+verifier/test_list.py::TestListContracts::test_soft_deleted_orders_are_filtered PASSED
+verifier/test_list.py::TestListContracts::test_same_second_ordering_uses_id_desc PASSED
+verifier/test_list.py::TestListContracts::test_empty_result PASSED
+verifier/test_pagination.py::TestKeysetPagination::test_first_page_returns_twenty_items PASSED
+verifier/test_pagination.py::TestKeysetPagination::test_deep_page_uses_keyset_and_is_fast [sampling] test_deep_page_uses_keyset_and_is_fast samples_s=[0.1526, 0.1666, 0.2038] median_s=0.1666 n=3
+PASSED
+verifier/test_pagination.py::TestKeysetPagination::test_walk_all_pages_with_cursor PASSED
+verifier/test_pagination.py::TestKeysetPagination::test_deleting_row_during_paging_does_not_skip PASSED
+verifier/test_pagination.py::TestKeysetPagination::test_last_page_has_no_next_cursor PASSED
+verifier/test_plans.py::TestIndexesAndPlans::test_site_status_date_uses_composite_index PASSED
+verifier/test_plans.py::TestIndexesAndPlans::test_unfinished_partial_index_used PASSED
+verifier/test_plans.py::TestIndexesAndPlans::test_assignee_date_query_avoids_seq_scan PASSED
+verifier/test_plans.py::TestIndexesAndPlans::test_index_column_order_matches_filters PASSED
+verifier/test_plans.py::TestIndexesAndPlans::test_plan_after_analyze_stays_indexed PASSED
+verifier/test_regression.py::TestPermissionsAndValidation::test_export_requires_staff_and_filter_combination PASSED
+verifier/test_regression.py::TestPermissionsAndValidation::test_invalid_parameters_and_404 PASSED
+verifier/test_stats.py::TestDashboardAndSummary::test_dashboard_metrics_reconcile_with_detail PASSED
+verifier/test_stats.py::TestDashboardAndSummary::test_daily_site_breakdown_matches_detail_and_uses_summary PASSED
+verifier/test_stats.py::TestDashboardAndSummary::test_refresh_summary_is_idempotent PASSED
+verifier/test_stats.py::TestDashboardAndSummary::test_missing_day_backfill PASSED
+verifier/test_stats.py::TestDashboardAndSummary::test_cross_month_boundary PASSED
+
+======================= 26 passed in 295.71s (0:04:55) ========================
