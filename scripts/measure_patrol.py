@@ -201,6 +201,7 @@ def main():
     list_api, list_api_response = _sample_get(
         client, "/api/workorders/", list_api_params, args.samples, 1, args.explain
     )
+    list_api["params"] = list_api_params
     if list_api_response.status_code == 200:
         body = list_api_response.json()
         list_api["count"] = body.get("count")
@@ -245,6 +246,7 @@ def main():
     dashboard, dashboard_response = _sample_get(
         client, "/api/dashboard/", dashboard_params, args.samples, 1, args.explain
     )
+    dashboard["params"] = dashboard_params
     if dashboard_response.status_code == 200:
         dashboard["body"] = dashboard_response.json()
     dashboard["plans"] = []

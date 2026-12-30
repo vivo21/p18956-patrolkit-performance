@@ -1,0 +1,24 @@
+diff --git a/patrol/urls.py b/patrol/urls.py
+index f897d57..d72c0f7 100644
+--- a/patrol/urls.py
++++ b/patrol/urls.py
+@@ -9,5 +9,5 @@ urlpatterns = [
+     path("api/workorders/", views.workorder_list_api, name="api-workorder-list"),
+     path("dashboard/", views.dashboard_page, name="dashboard"),
+     path("api/dashboard/", views.dashboard_api, name="api-dashboard"),
+-    path("export/", views.export_orders, name="export"),
++    path("export/", views.export_csv, name="export"),
+ ]
+diff --git a/patrol/views.py b/patrol/views.py
+index f8dbdcc..eda54d9 100644
+--- a/patrol/views.py
++++ b/patrol/views.py
+@@ -137,7 +137,7 @@ def dashboard_api(request):
+     )
+ 
+ 
+-def export_orders(request):
++def export_csv(request):
+     if not request.user.is_staff:
+         return HttpResponseForbidden("staff only")
+     try:

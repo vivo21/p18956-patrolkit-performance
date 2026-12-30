@@ -1,0 +1,29 @@
+===== offline venv pip install is in patrolkit-offline-candidate-runps1.txt =====
+Package        Version
+-------------- -------
+asgiref        3.14.0
+colorama       0.4.6
+Django         5.1.15
+iniconfig      2.3.1
+packaging      26.4
+pip            26.3.1
+pluggy         1.7.0
+psycopg        3.3.11
+psycopg-binary 3.3.11
+Pygments       2.21.1
+pytest         8.4.2
+pytest-django  4.11.1
+sqlparse       0.6.1
+tzdata         2026.6
+===== migrate =====
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying patrol.0001_initial... OK
+  Applying sessions.0001_initial... OK
+===== seed_patrol =====
+copying 800000 work orders and 1200000 photos ...
+seeded 800000 work orders and 1200000 photos with seed=20261227 in 56.9s
+===== counts =====
+12|5000|200|800000|1200000

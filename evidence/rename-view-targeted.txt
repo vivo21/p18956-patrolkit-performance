@@ -1,0 +1,51 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.18, pytest-8.4.2, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-patrolkit-performance\.venv\Scripts\python.exe
+django: version: 5.1.15, settings: patrolkit.settings (from ini)
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\patrolkit-wt-rename-check
+configfile: pytest.ini
+plugins: django-4.11.1
+collecting ... collected 8 items / 5 deselected / 3 selected
+
+python.exe : Creating test database for alias 'default' ('test_patrolkit_verify')...
+所在位置 行:1 字符: 840
++ ... lyContinue; & "$repo\.venv\Scripts\python.exe" -X utf8 -m pytest -p n ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Creating test d...kit_verify')...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+verifier/test_export.py::TestStreamingExport::test_export_memory_bounded Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: auth, contenttypes, patrol, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying patrol.0001_initial... OK
+  Applying patrol.0002_performance_indexes... OK
+  Applying patrol.0003_dailysitesummary... OK
+  Applying sessions.0001_initial... OK
+[sampling] test_export_memory_bounded samples_mib=[4.78, 4.73, 4.73] max_mib=4.78 n=3
+PASSED
+verifier/test_export.py::TestStreamingExport::test_export_200k_rows_is_streaming_and_fast [sampling] test_export_200k_rows_is_streaming_and_fast samples_s=[6.937, 7.073, 7.134] median_s=7.073 n=3
+PASSED
+verifier/test_pagination.py::TestKeysetPagination::test_deep_page_uses_keyset_and_is_fast [sampling] test_deep_page_uses_keyset_and_is_fast samples_s=[0.1379, 0.1418, 0.1405] median_s=0.1405 n=3
+Destroying test database for alias 'default' ('test_patrolkit_verify')...
+
+PASSED
+
+================= 3 passed, 5 deselected in 281.81s (0:04:41) =================
