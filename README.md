@@ -27,7 +27,7 @@
 （`main` @ `890cbdd866a2198b40755bfcd5cb8bcdb0457545`，仅初始工程、verifier 与题面/来源文档）。
 
 最终文档/证据 commit 的完整 SHA 记录在工作台 `delivery.json` 与 `selfcheck.md`；
-本分支 HEAD 就是该最终交付 commit，`5fa02db` 是它的代码与 verifier 基线父提交。
+本分支 HEAD 就是该最终交付 commit，`a4cc358` 是它的代码与 verifier 基线提交（文档/证据/修复提交在其之上）。
 
 `review-p18956` 含参考解/第二实现/规避补丁/证据；候选仓库不含参考解、答案补丁、答案分支、
 证据文件、本机凭据或本地作者路径。候选仓库与审阅仓库共用的初始工程和 `verifier/`
@@ -40,14 +40,18 @@
 - Django 5.1.15、psycopg 3.3.11、pytest 8.4.2、pytest-django 4.11.1。
 - 数据集：`SEED=20261227`，12 站点、5000 设备、200 巡检人、800,000 工单、
   1,200,000 照片记录；全部合成；UTC；时间范围 2025-01-01 至 2025-12-31。
+- 离线依赖：`wheelhouse/` 含 CPython 3.13 的 Windows x86_64 与 Linux x86_64 全部运行/测试 wheel（直接依赖与传递依赖），`wheelhouse/SHA256SUMS.txt` 可校验；`scripts/build_wheelhouse.py` 可重建。可选 django-debug-toolbar 不在 wheelhouse 中，verifier 不需要。
 - 版本与许可证原始记录见 `evidence/versions.txt`；来源与授权见 `SOURCES.md`。
 
 ## 运行
 
 ```bash
 # 审阅包：默认自动启动临时 PostgreSQL 17.6 集群
-./run.sh            # POSIX
-.\run.ps1           # Windows
+./run.sh            # POSIX / Git Bash；自动用 wheelhouse 离线安装
+.\run.ps1           # Windows；自动用 wheelhouse 离线安装
+
+# 手动离线安装（不使用网络索引）
+python -m pip install --disable-pip-version-check --no-index --find-links wheelhouse -r requirements.txt
 
 # 或使用已有 PostgreSQL 17.6（例如 5433）
 export PG_EXTERNAL=1 PGPORT=5433 PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD="$LOCAL_PG_PASSWORD"
@@ -57,6 +61,7 @@ export PGDATABASE=patrolkit_verify
 
 verifier 运行前会向测试库写入全量 800,000 工单 / 1,200,000 照片（约 40–50 秒），
 然后运行 8 个文件中的 26 例。初始基线 22 failed / 4 passed；正确实现 26 passed。
+性能类断言固定 3 次采样（一次预热）：深页与 200k 导出耗时取中位数、导出内存取 3 次最大值；verifier 以 `pytest -s` 输出每次样本与中位数。导出测试通过 `/export/` 的 URL 路由请求，不依赖内部视图函数名；另保留一个等价重命名视图的兼容样本。
 
 ## verifier（8 文件，26 例）
 
@@ -66,7 +71,7 @@ verifier 运行前会向测试库写入全量 800,000 工单 / 1,200,000 照片�
 | `test_plans.py` | 5 | 站点+状态+日期索引、未完成 partial index、巡检人索引、索引列顺序、ANALYZE 后计划 |
 | `test_pagination.py` | 5 | 首页、深页 50,000 行后键集耗时、全页无重复无遗漏、删除行不跳行、末页游标 |
 | `test_stats.py` | 5 | 四指标对账、按日按站点、重算幂等、缺日补齐、跨月与 UTC 午夜边界 |
-| `test_export.py` | 3 | CSV 行数（含空巡检人）、200k 行内存峰值、200k 行流式与时限 |
+| `test_export.py` | 3 | CSV 行数（含空巡检人）、200k 行内存峰值（3 次最大值）、200k 行流式与时限（3 次中位数）；经 `/export/` URL 路由 |
 | `test_regression.py` | 2 | 导出 staff 权限与筛选组合、非法参数 400/404 |
 
 ## 关键实测（800,000 工单 / 1,200,000 照片）
@@ -82,6 +87,33 @@ verifier 运行前会向测试库写入全量 800,000 工单 / 1,200,000 照片�
 
 原始 pytest 输出、测量 JSON（含 EXPLAIN (ANALYZE, BUFFERS)）与基线报告见 `EVIDENCE.md`
 和 `evidence/`。
+
+## 第 3 轮审查缺陷的修复（本轮）
+
+- **导出测试内部函数依赖**：`test_export.py` 改为 `resolve("/export/")` + `RequestFactory`
+  通过 URL 路由请求；`scripts/measure_patrol.py` 同步改走 `/export/`；不再 import
+  `patrol.views` 或调用 `views.export_orders`。新增 `rename-ref` 分支（把
+  `export_orders` 等价重命名为 `export_csv` 并同步 URL）作为兼容回归样本。
+- **离线 wheelhouse**：交付 `wheelhouse/` 18 个 wheel（Django 5.1.15、psycopg[binary] 3.3.11、
+  pytest 8.4.2、pytest-django 4.11.1 与传递依赖；CPython 3.13 win_amd64 + manylinux x86_64），
+  以及 `wheelhouse/SHA256SUMS.txt`、`scripts/build_wheelhouse.py`；`run.sh`/`run.ps1`
+  改为 `--no-index --find-links wheelhouse`，TASK/README/候选包同步。
+- **多次采样取中位数**：深页与 200k 导出计时各 3 次采样取中位数，导出内存取 3 次最大值；
+  verifier 与测量脚本同一方法，原始样本与中位数输出到 `evidence/`。
+- 同时补充：物化视图的外部定时调度示例（`scripts/refresh_summary_cron.example`）、
+  两实现列表/看板数值显式对比（`evidence/equivalence.txt`）、平台 v0 bids 不返回
+  `scope_details` 的接口限制记录。
+
+上述修复的最终矩阵、离线安装/运行、采样与等价性原始证据见 `EVIDENCE.md` 与 `evidence/`。
+
+## 竞标 AC2 追加交付物（不改变 12 项清单）
+
+- `wheelhouse/`：18 个 wheel（CPython 3.13；Windows x86_64 + Linux x86_64；17.2 MB）；
+  `wheelhouse/SHA256SUMS.txt`、`wheelhouse/README.md`；
+- `scripts/build_wheelhouse.py`：可复现的离线构建脚本；
+- `run.sh`/`run.ps1`、`TASK.md`、候选包：离线安装与验证说明；
+- `evidence/offline-*.txt`：断网/无索引全新 venv 的 pip install、migrate、seed_patrol、
+  run.ps1/run.sh 原始输出。
 
 ## 竞标承诺的 12 项交付物
 

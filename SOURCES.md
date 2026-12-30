@@ -72,6 +72,16 @@ psycopg 以未修改的依赖形式使用，许可证与版权声明随依赖分
 `importlib.metadata` 的版本/许可证输出。所有第三方组件均从 PyPI 或官方发布渠道获取，
 未修改其源代码。
 
+## 离线 wheelhouse
+
+`wheelhouse/` 包含 18 个未修改的上游 wheel，覆盖 CPython 3.13 的 Windows x86_64 与
+Linux x86_64 运行/测试依赖：Django 5.1.15、psycopg[binary] 3.3.11、pytest 8.4.2、
+pytest-django 4.11.1 及 asgiref、colorama、exceptiongroup、iniconfig、packaging、pluggy、
+pygments、sqlparse、tomli、typing_extensions、tzdata 等传递依赖。许可证见上表；
+`wheelhouse/SHA256SUMS.txt` 记录每个 wheel 的 SHA-256；`scripts/build_wheelhouse.py`
+可按相同版本重建。`requirements-optional.txt` 中的 django-debug-toolbar 是可选工具，
+不在 wheelhouse 中，verifier 不安装也不依赖它。wheel 中不包含项目代码或凭证。
+
 ## 4. 凭证与隐私
 
 - 交付包不包含 ClawHunt API key、GitHub token、数据库口令或任何有效凭证。

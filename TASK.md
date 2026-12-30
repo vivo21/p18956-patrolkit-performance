@@ -36,13 +36,22 @@
 
 ```bash
 python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt        # Windows
-# .venv/bin/python -m pip install -r requirements.txt          # POSIX
+.venv/Scripts/python -m pip install --disable-pip-version-check --no-index --find-links wheelhouse -r requirements.txt   # Windows
+# .venv/bin/python -m pip install --disable-pip-version-check --no-index --find-links wheelhouse -r requirements.txt     # POSIX
 export PGPASSWORD="$LOCAL_PG_PASSWORD" PGPORT=5433 PGHOST=127.0.0.1 PGUSER=postgres PGDATABASE=patrolkit
 python manage.py migrate
 python manage.py seed_patrol
 python manage.py runserver 0.0.0.0:8209
 ```
+
+离线依赖：`wheelhouse/` 已包含 CPython 3.13 的 Windows x86_64 与 Linux x86_64 全部
+运行/测试依赖（Django 5.1.15、psycopg[binary] 3.3.11、pytest 8.4.2、pytest-django 4.11.1
+及 asgiref、sqlparse、tzdata、typing-extensions、tomli、exceptiongroup 等传递依赖），
+不需要网络索引；`run.sh`/`run.ps1` 会自动使用 `--no-index --find-links wheelhouse`。
+可用 `wheelhouse/SHA256SUMS.txt` 校验文件；`scripts/build_wheelhouse.py` 可在需要时重建。
+`requirements-optional.txt` 中的 django-debug-toolbar 是可选工具，不包含在 wheelhouse 中，
+verifier 不安装也不依赖它。若 `python3.13` 不是默认解释器，请通过 `PATROLKIT_PYTHON`
+指向 CPython 3.13 可执行文件。wheelhouse 的 wheel 是未修改的第三方依赖，许可证见 `SOURCES.md`。
 
 verifier 入口：
 
@@ -153,6 +162,8 @@ python manage.py refresh_summary --start 2026-02-01 --end 2026-02-28 --site 1 --
   `--backfill` 必须使区间内缺失的日期/站点可见，并且不能产生重复的日期/站点行；
   重复执行同一范围必须幂等，结果与明细 SQL 一致。汇总表实现只补缺失日期，物化视图实现
   可以做整视图刷新，只要行为满足上述断言。
+- 物化视图实现的“定时刷新”由外部调度器（cron / Windows Task Scheduler）周期调用
+  `refresh_summary`；应用进程内不要求内置调度器。示例见 `scripts/refresh_summary_cron.example`。
 - 当区间内还没有任何汇总数据时，看板可回退到明细聚合（用于首次运行）；
   一旦汇总存在，看板查询不得再扫描或聚合计 `patrol_workorder`（必须读取汇总表/物化视图）。
 - 日期范围与汇总必须按 UTC 日期切分，正确处理跨月（例如 1 月 31 日与 2 月 1 日）、
@@ -211,6 +222,12 @@ id,title,status,priority,site,device_code,device_name,assignee,photo_count,creat
 不要修改 `verifier/` 中的断言来让实现通过；评测会使用同一套 8 文件 26 例。
 verifier 的 fixtures 会向测试库写入 800,000 工单与 1,200,000 照片，并使用 `SEED=20261227`。
 
+性能类断言使用固定采样：深页键集耗时与 200k 导出耗时各做一次预热后采样 3 次并取**中位数**；
+导出内存峰值取 3 次采样中的**最大值**；导出计时与内存测量均通过 `/export/` 的 URL 路由
+（不依赖内部视图函数名）。verifier 以 `pytest -s` 输出每次样本与中位数，
+测量脚本 `scripts/measure_patrol.py` 使用同一套固定采样方法；数据库状态为全量
+800,000 工单 / 1,200,000 照片、`SEED=20261227`。
+
 ## 5. 交付与验收
 
 本任务对应的交付包包含：
@@ -218,7 +235,8 @@ verifier 的 fixtures 会向测试库写入 800,000 工单与 1,200,000 照片�
 - `TASK.md`（本文件）与 `trajectory.md`（2 轮：定位与基线、索引分页统计与导出）；
 - `patrolkit/` 与 `patrol/` 的初始工程（26 个源文件，含迁移与 `seed_patrol`）；
 - 参考实现（34 个源文件，补丁 `solution/fix.patch`；另有一套物化视图第二实现）；
-- `verifier/` 8 个文件 26 例，`run.sh`/`run.ps1`；
+- `verifier/` 8 个文件 26 例，`run.sh`/`run.ps1`，离线 `wheelhouse/` 与
+  `scripts/build_wheelhouse.py`；
 - 来源与授权说明 `SOURCES.md`、`LICENSE`，证据 `EVIDENCE.md`、`MANIFEST.sha256`；
 - 规避样本（缓存、OFFSET、全量导出）与原始运行证据。
 
@@ -226,9 +244,10 @@ verifier 的 fixtures 会向测试库写入 800,000 工单与 1,200,000 照片�
 
 1. 一道完整的「Django + Postgres·性能优化」题：任务说明、初始 workspace、参考解、verifier 齐全。
 2. 环境能独立启动并稳定复现：PostgreSQL 17.6 由 verifier 自启动或由 `PG_EXTERNAL=1` 提供；
-   固定 SEED、UTC、精确依赖版本，无默认口令。
+   固定 SEED、UTC、精确依赖版本，无默认口令；run 脚本使用离线 wheelhouse，
+   全新环境无需访问 PyPI 索引。性能用例固定 3 次采样：耗时取中位数、内存取最大值。
 3. verifier 覆盖功能、回归、正确性与性能，并由工程师独立设计复核（该人工复核由工作台单独记录）。
-4. 不完整实现与规避样本不通过；两套正确实现均通过。
+4. 不完整实现与规避样本不通过；两套正确实现均通过，且同一查询参数下列表与看板数值逐项一致。
 5. 来源与授权说明随交付提供；数据全部合成，许可证如实列出。
 
 初始 workspace 不包含参考解、答案补丁、答案分支、证据文件、本机凭据或本地作者路径；
