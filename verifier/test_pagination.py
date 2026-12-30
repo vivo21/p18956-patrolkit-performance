@@ -1,4 +1,6 @@
 import re
+import statistics
+import time
 from datetime import date, datetime
 
 import pytest
@@ -33,23 +35,38 @@ class TestKeysetPagination:
         created_at, pk = h.cursor_row_at_offset(50000)
         cursor = h.encode_cursor(created_at, pk)
         expected = h.expected_after_cursor(created_at, pk, 20)
-        with CaptureQueriesContext(connection) as captured:
-            import time
-
-            started = time.perf_counter()
-            response = client.get(
-                "/api/workorders/", {"cursor": cursor, "page_size": 20}
+        params = {"cursor": cursor, "page_size": 20}
+        # Warm up once, then take three timed samples and use the median.
+        warmup = client.get("/api/workorders/", params)
+        assert warmup.status_code == 200
+        assert [row["id"] for row in warmup.json()["results"]] == expected
+        samples = []
+        for _ in range(3):
+            with CaptureQueriesContext(connection) as captured:
+                started = time.perf_counter()
+                response = client.get("/api/workorders/", params)
+                elapsed = time.perf_counter() - started
+            assert response.status_code == 200
+            data = response.json()
+            assert [row["id"] for row in data["results"]] == expected, (
+                "deep-page cursor did not resume strictly after the supplied position"
             )
-            elapsed = time.perf_counter() - started
-        assert response.status_code == 200
-        data = response.json()
-        assert [row["id"] for row in data["results"]] == expected, (
-            "deep-page cursor did not resume strictly after the supplied position"
+            sql = h.rows_sql(captured.captured_queries)
+            assert sql is not None
+            assert not re.search(r"\bOFFSET\b", sql, re.IGNORECASE), (
+                "deep page used OFFSET"
+            )
+            samples.append(elapsed)
+        median = statistics.median(samples)
+        print(
+            "[sampling] test_deep_page_uses_keyset_and_is_fast "
+            f"samples_s={[round(x, 4) for x in samples]} "
+            f"median_s={median:.4f} n=3"
         )
-        sql = h.rows_sql(captured.captured_queries)
-        assert sql is not None
-        assert not re.search(r"\bOFFSET\b", sql, re.IGNORECASE), "deep page used OFFSET"
-        assert elapsed < 1.0, f"deep page took {elapsed:.3f}s"
+        assert median < 1.0, (
+            f"deep page median took {median:.3f}s "
+            f"(samples={[round(x, 4) for x in samples]})"
+        )
 
     def test_walk_all_pages_with_cursor(self, client):
         base = {

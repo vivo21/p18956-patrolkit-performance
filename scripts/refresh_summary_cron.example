@@ -1,0 +1,11 @@
+# Example external scheduler entry for the materialized-view implementation.
+# The application has no in-process scheduler; cron/Task Scheduler periodically
+# invokes the management command.
+
+# POSIX cron: refresh the materialized view every 15 minutes (--backfill is
+# accepted; the materialized-view implementation refreshes the whole view).
+*/15 * * * * cd /opt/patrolkit && .venv/bin/python manage.py refresh_summary --backfill >> /var/log/patrolkit-refresh.log 2>&1
+
+# Windows Task Scheduler (PowerShell):
+#   $action = New-ScheduledTaskAction -Execute "C:\patrolkit\.venv\Scripts\python.exe" -Argument "manage.py refresh_summary --backfill" -WorkingDirectory "C:\patrolkit"
+#   Register-ScheduledTask -TaskName "patrolkit-refresh" -Action $action -Trigger (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 15))
